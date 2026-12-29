@@ -1,0 +1,9 @@
+/OUT/
+/stage/
+/min/
+/boot/boot
+/src/s/release/
+*.o
+.DS_Store
+/home/
+simurgh301*.log

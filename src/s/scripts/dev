@@ -1,0 +1,411 @@
+#!/usr/bin/env bash
+# scripts/dev — the blessed developer entry point for er-301-stolmine.
+#
+# All build / test / commit / push go through here so the machine (not memory)
+# runs the gate: emulator builds are parallelism-capped (a raw -j can OOM the
+# whole session), commits reconcile the ledger against the tree and regenerate
+# planning/TODO.md, and nothing drifted gets committed. Raw `git commit/push`
+# are blocked by a PreToolUse hook that redirects here (`make` stays unblocked).
+#
+# NOTE: this repo commits directly to `develop` by convention — the commit path
+# does NOT refuse the default branch and does NOT build (build via `scripts/dev
+# build` / `make` explicitly). There is no test harness yet.
+#
+# Usage:
+#   scripts/dev build            build the emulator, capped at -j4
+#   scripts/dev test             (no test harness yet — prints a note, exits 0)
+#   scripts/dev check            ledger gate (fast, structural)
+#   scripts/dev ui-model         UI-model manifest gate (extract xroot/mods -> diff
+#                                baseline; STOL_UPDATE_UI_MODEL=1 regenerates)
+#   scripts/dev ui-operators     UI-planner operator-library gate (lift map+manifest
+#                                -> diff baseline; STOL_UPDATE_UI_OPERATORS=1 regen)
+#   scripts/dev ui-crawl         UI-planner EMPIRICAL-crawl gate (drive emu -> observe
+#                                -> diff baseline; STOL_UPDATE_UI_CRAWL=1 regen). SLOW,
+#                                drives the emu — MANUAL/CI ONLY, never in the commit path.
+#   scripts/dev goal-corpus      UI-planner example-goal corpus gate (FAST offline half:
+#                                re-solve each goal -> diff .plan goldens + coverage file;
+#                                STOL_UPDATE_GOALS=1 regen). `goal-corpus --run` drives the
+#                                emu per goal (satisfies + trace goldens) — SLOW, CI/manual.
+#   scripts/dev render           regenerate planning/TODO.md from the ledger
+#   scripts/dev status           short ledger summary (used by the session hook)
+#   scripts/dev now              the current date/time (ISO-8601, local + offset)
+#                                — NEVER write a date from memory; ask this
+#   scripts/dev ledger-append F  validate + append a fragment file to the ledger (stamps items)
+#   scripts/dev claim <item...>  lease an item's write-footprint on this branch
+#   scripts/dev release [item..] release this branch's leases (no args = all)
+#   scripts/dev claims           list live write-footprint leases
+#   scripts/dev commit "msg"     stamp + render + check + git add + fence -> git commit
+#   scripts/dev push             ledger check -> git push
+#   scripts/dev integrate <br>   merge queue: rebase+fragments+gate+FF+push+release
+set -euo pipefail
+
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+cd "$ROOT"
+# Job cap: an explicit STOL_JOBS always wins. Otherwise, when a parallel wave is
+# declared via STOL_SLOTS, default to -j2 so N slots * 2 jobs stays under the OOM
+# ceiling; a solo session (STOL_SLOTS unset) keeps -j4.
+if   [ -n "${STOL_JOBS:-}" ];  then JOBS="$STOL_JOBS"
+elif [ -n "${STOL_SLOTS:-}" ]; then JOBS=2
+else JOBS=4; fi                       # capped: a raw -j16 build OOM-killed the session
+SLOTS="${STOL_SLOTS:-3}"              # size of the shared build semaphore
+SLOT_DIR="${XDG_RUNTIME_DIR:-/tmp}/stolmine-build-slots"
+TRAILER="${STOL_TRAILER:-Co-Authored-By: Claude Fable 5 <noreply@anthropic.com>}"   # override per session
+
+log()  { printf '\033[1m▸ %s\033[0m\n' "$*"; }
+die()  { printf '\033[31m✗ %s\033[0m\n' "$*" >&2; exit 1; }
+
+# ── build-slot semaphore ─────────────────────────────────────────────────────
+# N parallel worktree builds at -j4 recreate the -j16 OOM. Every compile grabs
+# one of SLOTS flock'd slots first; a solo session takes slot 0 instantly (no
+# behavior change beyond that), N+1 concurrent builds make the extra ones wait.
+_slot_fd=
+acquire_slot() {
+  mkdir -p "$SLOT_DIR"
+  local i announced=0
+  while true; do
+    for ((i=0; i<SLOTS; i++)); do
+      exec {_slot_fd}>"$SLOT_DIR/$i.lock"
+      if flock -n "$_slot_fd"; then return 0; fi
+      exec {_slot_fd}>&-; _slot_fd=
+    done
+    [ "$announced" = 0 ] && { log "waiting for build slot (all $SLOTS busy)"; announced=1; }
+    # block up to 1s on slot 0, then re-scan every slot (no busy-poll / sleep)
+    exec {_slot_fd}>"$SLOT_DIR/0.lock"
+    flock -w 1 "$_slot_fd" && return 0
+    exec {_slot_fd}>&-; _slot_fd=
+  done
+}
+release_slot() { [ -n "$_slot_fd" ] && { exec {_slot_fd}>&-; _slot_fd=; }; return 0; }
+
+do_build() {
+  acquire_slot
+  log "make emu -j$JOBS"; make emu -j"$JOBS"
+  release_slot
+}
+
+do_test() {
+  # Run the headless-emu harness when there are tests AND a built emu binary.
+  # The emu core with --headless/control-channel support is a separate work item
+  # (planning/headless-emu-plan.md); until it is built, skip gracefully (exit 0).
+  local emu_bin="${STOL_EMU_BIN:-$ROOT/testing/linux-x86_64/emu/emu.elf}"
+  if ! ls "$ROOT"/tests/emu/*.test >/dev/null 2>&1; then
+    echo "no emu tests found (tests/emu/*.test)"
+    return 0
+  fi
+  if [ ! -x "$emu_bin" ]; then
+    echo "emu tests present but no emu binary ($emu_bin) — skipping."
+    echo "  build it, then: python3 tools/emu_test.py  (or: scripts/dev test)"
+    return 0
+  fi
+  log "python3 tools/emu_test.py"
+  python3 tools/emu_test.py
+}
+
+do_check()  { python3 tools/ledger.py check; }
+do_render() { python3 tools/ledger.py render; }
+
+# ── UI-model manifest gate (planning/ui-model-plan.md §3) ────────────────────
+# Extract the static UI behavior manifest from xroot/ + mods/ and diff it against
+# the committed baseline (testing-assets/emu/ui-model.manifest). Drift means the UI
+# changed; the human either accepts (STOL_UPDATE_UI_MODEL=1 regenerates in place)
+# or fixes the code. Mirrors the ledger render/check extract-and-diff discipline.
+UI_MODEL_MANIFEST="testing-assets/emu/ui-model.manifest"
+UI_MODEL_DOC="docs/UI_OPERATION.md"
+do_ui_model() {
+  if [ "${STOL_UPDATE_UI_MODEL:-}" = 1 ]; then
+    python3 tools/extract_ui_model.py --coverage -o "$UI_MODEL_MANIFEST"
+    python3 tools/extract_ui_model.py --sync-doc "$UI_MODEL_DOC"
+    log "ui-model: manifest + doc regenerated; review + commit the diff"
+    return 0
+  fi
+  local tmp; tmp="$(mktemp)"
+  python3 tools/extract_ui_model.py -o "$tmp"
+  if ! diff -u "$UI_MODEL_MANIFEST" "$tmp" >/dev/null 2>&1; then
+    printf '\033[31m✗ ui-model manifest drift (the UI surface changed):\033[0m\n' >&2
+    diff -u "$UI_MODEL_MANIFEST" "$tmp" >&2 || true
+    rm -f "$tmp"
+    die "ui-model drift: accept with STOL_UPDATE_UI_MODEL=1 scripts/dev ui-model, or fix the code"
+  fi
+  rm -f "$tmp"
+  # The manifest matches; also verify the generated block of the catalog doc.
+  if ! python3 tools/extract_ui_model.py --check-doc "$UI_MODEL_DOC"; then
+    die "ui-model drift: $UI_MODEL_DOC generated block is stale; STOL_UPDATE_UI_MODEL=1 scripts/dev ui-model"
+  fi
+  log "ui-model: no drift ($UI_MODEL_MANIFEST + $UI_MODEL_DOC)"
+}
+# Advisory variant for the commit path: warns on drift, never blocks (additive,
+# fail-open; the authoritative gate is `scripts/dev ui-model`).
+ui_model_advisory() {
+  [ -f "$UI_MODEL_MANIFEST" ] || return 0
+  local tmp; tmp="$(mktemp)"
+  if python3 tools/extract_ui_model.py -o "$tmp" 2>/dev/null \
+     && ! diff -q "$UI_MODEL_MANIFEST" "$tmp" >/dev/null 2>&1; then
+    printf '\033[33m! ui-model manifest is stale (UI changed). Run: scripts/dev ui-model\033[0m\n' >&2
+  fi
+  rm -f "$tmp"; return 0
+}
+# ── UI-planner operator-library gate (planning/ui-planning-domain-plan.md §4) ─
+# Lift the static-derivable operator library (ui-map edges + ui-model manifest +
+# ui_plan goal-types) and diff it against the committed baseline
+# (testing-assets/emu/ui-operators.toml). Drift means the map/manifest/columns
+# moved under the operators; the human accepts (STOL_UPDATE_UI_OPERATORS=1
+# regenerates in place) or fixes. Same extract-and-diff discipline as ui-model.
+UI_OPERATORS_TOML="testing-assets/emu/ui-operators.toml"
+do_ui_operators() {
+  if [ "${STOL_UPDATE_UI_OPERATORS:-}" = 1 ]; then
+    python3 tools/extract_operators.py -o "$UI_OPERATORS_TOML"
+    log "ui-operators: operator library regenerated; review + commit the diff"
+    return 0
+  fi
+  local tmp; tmp="$(mktemp)"
+  python3 tools/extract_operators.py --stdout > "$tmp"
+  if ! diff -u "$UI_OPERATORS_TOML" "$tmp" >/dev/null 2>&1; then
+    printf '\033[31m✗ ui-operators drift (map/manifest/columns moved):\033[0m\n' >&2
+    diff -u "$UI_OPERATORS_TOML" "$tmp" >&2 || true
+    rm -f "$tmp"
+    die "ui-operators drift: accept with STOL_UPDATE_UI_OPERATORS=1 scripts/dev ui-operators, or fix the code"
+  fi
+  rm -f "$tmp"
+  log "ui-operators: no drift ($UI_OPERATORS_TOML)"
+}
+# ── UI-planner empirical-crawl gate (planning/ui-planning-domain-plan.md §4) ──
+# Re-crawl the live UI (drive the headless emu, observe via emu.uiState() -> fluents)
+# and diff the resulting map against the committed baseline
+# (testing-assets/emu/ui-crawl.map). Drift means the UI's empirical transitions or
+# a resolved dynamic operator moved; the human accepts (STOL_UPDATE_UI_CRAWL=1
+# regenerates in place) or fixes the code. Same extract-and-diff discipline as
+# ui-model / ui-operators.
+#
+# IMPORTANT: crawling DRIVES THE EMU and is SLOW (hundreds of boots). It is a
+# MANUAL / CI gate ONLY — it is deliberately NOT wired into the commit path or the
+# fast `check` gate. Run it explicitly (or in CI) after a UI change; needs a built
+# emu binary (scripts/dev build first).
+UI_CRAWL_MAP="testing-assets/emu/ui-crawl.map"
+do_ui_crawl() {
+  local emu_bin="${STOL_EMU_BIN:-$ROOT/testing/linux-x86_64/emu/emu.elf}"
+  [ -x "$emu_bin" ] || die "ui-crawl needs a built emu binary ($emu_bin) — run: scripts/dev build"
+  if [ "${STOL_UPDATE_UI_CRAWL:-}" = 1 ]; then
+    log "ui-crawl: re-crawling (slow — drives the emu)…"
+    python3 tools/ui_crawl.py -o "$UI_CRAWL_MAP"
+    log "ui-crawl: map regenerated; review + commit the diff"
+    return 0
+  fi
+  log "ui-crawl: re-crawling to diff against baseline (slow — drives the emu)…"
+  local tmp; tmp="$(mktemp)"
+  python3 tools/ui_crawl.py --stdout > "$tmp"
+  if ! diff -u "$UI_CRAWL_MAP" "$tmp" >/dev/null 2>&1; then
+    printf '\033[31m✗ ui-crawl drift (the UI transitions / resolved operators moved):\033[0m\n' >&2
+    diff -u "$UI_CRAWL_MAP" "$tmp" >&2 || true
+    rm -f "$tmp"
+    die "ui-crawl drift: accept with STOL_UPDATE_UI_CRAWL=1 scripts/dev ui-crawl, or fix the code"
+  fi
+  rm -f "$tmp"
+  log "ui-crawl: no drift ($UI_CRAWL_MAP)"
+}
+# ── UI-planner goal-corpus gate (planning/ui-planning-domain-plan.md §6) ──────
+# The FINAL ui-planner layer: an example-goal CORPUS (testing-assets/emu/goals/)
+# of (goal -> plan -> trace) triples that are both worked examples and regression
+# goldens, plus a coverage metric (testing-assets/emu/goal-coverage.txt). The FAST
+# offline half runs here: re-solve each goal + diff its committed .plan golden, and
+# regenerate + byte-diff the coverage file. STOL_UPDATE_GOALS=1 accepts drift.
+#
+# The SLOW half (`scripts/dev goal-corpus --run`) drives the headless emu once per
+# goal to assert satisfies() + diff the trace goldens; it needs a built emu binary
+# and is NOT on the commit path (the tests/emu 58-goals-*.test suite guards it in
+# CI). Same extract-and-diff discipline as ui-model / ui-operators.
+do_goal_corpus() {
+  if [ "${1:-}" = "--run" ]; then
+    local emu_bin="${STOL_EMU_BIN:-$ROOT/testing/linux-x86_64/emu/emu.elf}"
+    [ -x "$emu_bin" ] || die "goal-corpus --run needs a built emu binary ($emu_bin) — run: scripts/dev build"
+    log "goal-corpus: driving every goal live (slow — drives the emu)…"
+    python3 tools/ui_goals.py --run || die "goal-corpus --run: a goal failed satisfies/trace (STOL_UPDATE_GOALS=1 to accept a vetted trace change)"
+    log "goal-corpus --run: all goals satisfied + traces matched"
+    return 0
+  fi
+  # Fast offline half: plan goldens + coverage file.
+  python3 tools/ui_goals.py --check-plans \
+    || die "goal-corpus: plan drift (STOL_UPDATE_GOALS=1 scripts/dev goal-corpus to accept, or fix the goal/solver)"
+  python3 tools/ui_goals.py --coverage \
+    || die "goal-corpus: coverage drift (STOL_UPDATE_GOALS=1 scripts/dev goal-corpus to accept)"
+  log "goal-corpus: no drift (plans + goal-coverage.txt)"
+}
+
+do_status() { python3 tools/ledger.py status; }
+do_now()    { python3 tools/ledger.py now; }    # the ONE way to learn the date/time
+
+# Parallel infra: append a fragment file's [[item]] array to the ledger (validated,
+# verbatim) + re-render. Parallel agents emit fragments instead of racing the
+# shared ledger tail; the integrator (or a solo agent) applies them with this.
+do_ledger_append() {
+  local frag="${1:-}"
+  [ -n "$frag" ] || die "usage: scripts/dev ledger-append <fragment.toml>"
+  [ -f "$frag" ] || die "fragment not found: $frag"
+  python3 tools/ledger.py append "$frag"
+}
+
+# Parallel infra: item claims + write-footprint leases. One agent per FOOTPRINT
+# is the contention law; claims.toml commits like the ledger. The current branch
+# is the lease holder.
+do_claim() {
+  local branch; branch="$(git rev-parse --abbrev-ref HEAD)"
+  python3 tools/ledger.py claim --branch "$branch" "$@"
+}
+do_release() {
+  local branch; branch="$(git rev-parse --abbrev-ref HEAD)"
+  python3 tools/ledger.py release --branch "$branch" "$@"
+}
+do_claims() { python3 tools/ledger.py claims "$@"; }
+
+do_commit() {
+  # The subject is a BARE positional, not a flag. Habit made this a live footgun:
+  # `scripts/dev commit -m "subject"` put the literal string "-m" in $1 and dropped
+  # the real message on the floor, silently — 30 commits landed with the subject
+  # "-m" before anyone noticed (reconstructed from their diffs on 2026-08-05).
+  # Tolerate a leading -m/--message, refuse any other flag, never commit a message
+  # that looks like one.
+  case "${1:-}" in
+    -m|--message) shift ;;
+    -*) die "commit takes a bare subject, not a flag: scripts/dev commit \"subject\"" ;;
+  esac
+  local msg="${1:-}"
+  [ -n "$msg" ] || die "commit needs a message: scripts/dev commit \"subject\""
+  case "$msg" in
+    -*) die "refusing a message that starts with '-' (got: '$msg') — quote the subject" ;;
+  esac
+  local branch; branch="$(git rev-parse --abbrev-ref HEAD)"
+  # This repo commits directly to develop by convention — no default-branch
+  # refusal. Only a detached HEAD is refused (a commit there would be lost).
+  [ "$branch" = "HEAD" ] && die "detached HEAD — checkout a branch first"
+  # NO build in the commit path (build explicitly: scripts/dev build / make).
+  python3 tools/ledger.py stamp         # machine truth: stamp new/status-changed items
+  do_render                             # regenerate the TODO from the ledger first...
+  do_check                              # ...then reconcile (schema, orphan tests/tags, render-diff)
+  ui_model_advisory                     # additive, non-blocking: warn if the UI manifest is stale
+  git add -A
+  git diff --cached --quiet && die "nothing staged to commit"
+  # OPT-IN fence: no-op (byte-identical) unless this branch holds claims; then the
+  # staged diff must stay inside the claimed footprint. Additive, after the gate.
+  python3 tools/ledger.py fence \
+    || die "commit fence: staged changes fall outside this branch's claimed footprint (see above)"
+  log "commit on $branch"
+  git commit -m "$msg" -m "$TRAILER"
+}
+
+do_push() {
+  do_check
+  local branch; branch="$(git rev-parse --abbrev-ref HEAD)"
+  log "push $branch"
+  # --follow-tags carries ANNOTATED tags reachable from what we are pushing, which
+  # is what a release cut needs: the gate blocks raw `git push`, so without this
+  # there was no sanctioned way to publish a release tag at all and the tag had to
+  # be pushed by hand outside the gate. Lightweight tags are still not pushed, so
+  # this only ever publishes tags made deliberately (release tags are annotated).
+  git push --follow-tags -u origin "$branch"
+}
+
+# Parallel infra: the merge queue. Serial integration is the correctness backbone;
+# this makes it one command. Run from the shared feature branch:
+#   rebase <branch> onto HEAD -> apply+retire its fragments -> regenerate TODO ->
+#   full gate (build+test+check) -> fast-forward the shared branch + push ->
+#   release the branch's claims. A rebase conflict aborts cleanly, naming the
+#   branch + files so the coordinator bounces it back to its agent (never hand-
+#   resolves blind).
+do_integrate() {
+  local br="${1:-}"
+  [ -n "$br" ] || die "usage: scripts/dev integrate <branch>"
+  local shared; shared="$(git rev-parse --abbrev-ref HEAD)"
+  [ "$shared" = "HEAD" ] && die "integrate runs from a branch, not a detached HEAD"
+  git rev-parse --verify --quiet "$br" >/dev/null || die "no such branch: $br"
+  git diff --quiet && git diff --cached --quiet || die "working tree dirty — commit or stash first"
+
+  log "fetch"; git fetch --quiet origin || true
+
+  log "rebase $br onto $shared"
+  if ! git rebase "$shared" "$br"; then
+    # GENERATED-file conflicts are the integrator's to eat: TODO.md is regenerated
+    # after the rebase (policy: regenerated, never merged), so a conflict touching
+    # ONLY TODO.md auto-resolves (either side — content is thrown away) and the
+    # rebase continues. Any other conflict still bounces to the agent.
+    # COORDINATION-generated files (TODO.md regenerated post-rebase; claims.toml
+    # released post-integrate) never bounce a lane — content is derived/thrown
+    # away. Bounce only if a conflict touches a file OUTSIDE this set.
+    local coord="planning/TODO.md planning/claims.toml"
+    local conflicted f real
+    while [ -d .git/rebase-merge ] || [ -d .git/rebase-apply ]; do
+      conflicted="$(git diff --name-only --diff-filter=U)"
+      real=""
+      for f in $conflicted; do
+        case " $coord " in *" $f "*) ;; *) real="$real $f";; esac
+      done
+      if [ -n "$real" ]; then
+        git rebase --abort
+        git checkout --quiet "$shared"
+        die "rebase conflict: branch '$br' bounced on:${real} — resolve on the agent branch, then re-integrate"
+      fi
+      for f in $conflicted; do
+        log "auto-resolving coordination-file conflict: $f"
+        git checkout --ours "$f" 2>/dev/null || git checkout --theirs "$f"
+        git add "$f"
+      done
+      GIT_EDITOR=true git rebase --continue >/dev/null 2>&1 || true
+    done
+  fi
+  # HEAD is now on $br, rebased onto $shared.
+
+  shopt -s nullglob
+  local frags=(planning/fragments/*.toml) f applied=0
+  for f in "${frags[@]}"; do
+    log "ledger-append $f"
+    python3 tools/ledger.py append "$f" || { git checkout --quiet "$shared"; die "fragment append failed: $f"; }
+    git rm --quiet "$f"; applied=$((applied+1))
+  done
+  do_render                             # TODO is REGENERATED, never merged
+  if ! git diff --quiet || ! git diff --cached --quiet; then
+    git add -A
+    git commit -m "integrate($br): apply $applied fragment(s) + regenerate TODO" -m "$TRAILER"
+  fi
+
+  log "gate: build + test + check"
+  do_build
+  do_test
+  do_check
+
+  log "fast-forward $shared -> $br"
+  git checkout --quiet "$shared"
+  git merge --ff-only "$br" || die "cannot fast-forward $shared to $br (it diverged from $shared)"
+  git push -u origin "$shared"
+
+  python3 tools/ledger.py release --branch "$br"   # lease is done — release it
+  if ! git diff --quiet planning/claims.toml 2>/dev/null; then
+    git add planning/claims.toml
+    git commit -m "integrate($br): release claims" -m "$TRAILER"
+    git push -u origin "$shared"
+  fi
+  log "integrated $br into $shared (fragments applied, claims released)"
+}
+
+# Dispatch only when executed, not when sourced (sourcing exposes the helpers —
+# e.g. the build-slot semaphore — to a test harness without running a command).
+if [ "${BASH_SOURCE[0]}" = "$0" ]; then
+cmd="${1:-}"; shift || true
+case "$cmd" in
+  build)  do_build "$@";;
+  test)   do_test "$@";;
+  check)  do_check "$@";;
+  ui-model) do_ui_model "$@";;
+  ui-operators) do_ui_operators "$@";;
+  ui-crawl) do_ui_crawl "$@";;
+  goal-corpus) do_goal_corpus "$@";;
+  render) do_render "$@";;
+  status) do_status "$@";;
+  now)    do_now "$@";;
+  ledger-append) do_ledger_append "$@";;
+  claim)   do_claim "$@";;
+  release) do_release "$@";;
+  claims)  do_claims "$@";;
+  commit) do_commit "$@";;
+  push)   do_push "$@";;
+  integrate) do_integrate "$@";;
+  *) die "usage: scripts/dev {build|test|check|ui-model|ui-operators|ui-crawl|goal-corpus|render|status|now|ledger-append|claim|release|claims|commit|push|integrate}";;
+esac
+fi

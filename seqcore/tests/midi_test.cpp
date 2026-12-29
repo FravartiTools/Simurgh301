@@ -1,0 +1,84 @@
+// Prove del MIDI: orologio in ingresso e in uscita, note, program change, file
+#include <od/midi/Midi.h>
+using namespace midi;
+#include <cstdio>
+#include <cstdlib>
+#include <cstring>
+#include <cmath>
+#include <unistd.h>
+#include <pthread.h>
+using namespace seq;
+static int checks, fails;
+#define CHECK(c) do { checks++; if (!(c)) { fails++; printf("  FAILED %d: %s\n", __LINE__, #c); } } while (0)
+static double wall = 100;
+struct Got { double t; midi::Bytes m; };
+struct Rig {
+  Groove g; midi::Hub h; float buf[90][128]; Groove::Buffers b; std::vector<Got> got; double next, jitter = 0; unsigned r = 3;
+  struct In { double t; int port; std::vector<uint8_t> b; }; std::vector<In> in; size_t at = 0;
+  Rig() : g(48000), next(wall) {
+    int k = 0; for (int i = 0; i < 16; i++) { b.gate[i] = buf[k++]; b.vel[i] = buf[k++]; } for (int i = 0; i < 8; i++) { b.keyCv[i] = buf[k++]; b.keyGate[i] = buf[k++]; b.keyVel[i] = buf[k++]; } for (int i = 0; i < 4; i++) b.knob[i] = buf[k++]; b.click = buf[k++]; for (int i = 0; i < Clocks; i++) b.clock[i] = buf[k++];
+    h.groove = &g; g.toggleCountIn(); h.setPorts({"DIN A", "DIN B", "Tastiera"}); drain(); got.clear();
+  }
+  void drain() { static std::vector<midi::Bytes> o; o.clear(); h.run(wall, o); for (auto &m : o) got.push_back({wall, m}); }
+  void feed(int port, std::vector<uint8_t> v) { std::vector<midi::Bytes> o; for (uint8_t x : v) h.receive(port, x, wall, o); for (auto &m : o) got.push_back({wall, m}); }
+  // il tempo avanza a passi di 50 us; l'audio chiede un blocco ogni 128 campioni, con un po' di ritardo a caso
+  void run(double sec) { const double end = wall + sec; double call = next; for (; wall < end; wall += 5e-5) {
+      for (; at < in.size() && in[at].t <= wall; at++) feed(in[at].port, in[at].b);
+      if (wall >= call) { ExtSync x; h.before(wall, 128, 48000, x); g.process(128, b, &x); int nh, nc; const MidiHit *mh = g.midi(nh); const ClockHit *mc = g.clock(nc); h.after(mh, nh, mc, nc); next += 128 / 48000.; call = next + jitter * (rand_r(&r) % 1000) / 1000; }
+      drain(); } }
+  std::vector<double> when(int status, int port = 0, int data = -1) { std::vector<double> v; for (auto &x : got) if (x.m.port == port && x.m.b[0] == status && (data < 0 || x.m.b[1] == data)) v.push_back(x.t); return v; }
+};
+static void *hammer(void *p) { Rig *r = (Rig *)p; for (int i = 0; i < 3000; i++) { midi::Slot s = r->h.slot(i % 48); s.program = i & 127; r->h.set(i % 48, s); r->h.setPorts(i & 1 ? std::vector<std::string>{"DIN A"} : std::vector<std::string>{"DIN B", "DIN A"}); r->h.known(); r->h.synced(); r->h.sendPrograms(); } return 0; }
+int main() {
+  { // MIDI LEARN: le manopole legate vanno allo schermo, le altre allo strumento; si salvano, NEW le toglie
+    Hub &h = *new Hub; h.setPorts({"K", "S"}); seq::Groove &g = *new seq::Groove(48000); h.groove = &g; g.setProgram(seq::FirstMidi); Slot q = h.slot(0); q.port = "S"; h.set(0, q); PortSetup off; off.notes = false; std::vector<Bytes> o; std::vector<Hub::Move> m;
+    auto cc = [&](int p, int c, int n, int v) { o.clear(); h.receive(p, 0xB0 | c, 0, o); h.receive(p, n, 0, o); h.receive(p, v, 0, o); };
+    h.setLinks({{"K", 2, 21, -1, seq::AutoTarget + 3, 0, 1}, {"K", 2, 21, 113, seq::SynthParam + 5, .75f, .25f}}); cc(0, 2, 21, 9); cc(0, 2, 21, 64); CHECK(o.empty()); cc(0, 2, 22, 5); CHECK(o.size() == 1); cc(1, 2, 21, 5); CHECK(o.size() == 1); cc(0, 3, 21, 5); CHECK(o.size() == 1); h.moves(m); CHECK(m.size() == 1 && m[0].value == 64 && m[0].port == "K" && m[0].channel == 2 && m[0].cc == 21); h.moves(m); CHECK(m.empty());
+    h.setPort("K", off); cc(0, 2, 21, 7); h.moves(m); CHECK(m.size() == 1); h.learning = true; cc(0, 9, 100, 1); CHECK(o.empty()); cc(0, 9, 123, 0); h.moves(m); CHECK(m.size() == 1 && m[0].cc == 100); h.learning = false;
+    h.jumps = true; CHECK(h.saveSlots("/tmp/maps.txt")); Hub &k = *new Hub; CHECK(k.loadSlots("/tmp/maps.txt") && k.jumps); std::vector<Hub::Link> v = k.links(); CHECK(v.size() == 2 && v[0].port == "K" && v[1].program == 113 && v[1].target == seq::SynthParam + 5 && v[1].lo == .75f && v[1].hi == .25f && v[0].program == -1); k.clearAll(); CHECK(k.links().empty() && !k.jumps); k.loadSlots("/tmp/none"); CHECK(k.links().empty()); delete &h; delete &k; delete &g; }
+  Groove::now = [] { return wall; };
+  CHECK(isMidi(FirstMidi) && !isMidi(FirstMidi - 1) && isKeygroup(FirstMidi - 1) && isMelodic(FirstMidi) && !isMelodic(FirstMidiDrum) && topNote(FirstMidiDrum) == 63 && !isSampler(FirstMidi) && !isDrum(FirstMidiDrum));
+  // l'anello: 2 ms di incertezza in ingresso, meno di mezzo ms in uscita; segue un cambio di tempo
+  { midi::ClockIn c; unsigned r = 5; double t = 0, worst = 0; for (int i = 0; i < 2000; i++) { const double bpm = i < 1000 ? 120 : 140; t += 60 / bpm / 24; c.clock(t + (rand_r(&r) % 2001 - 1000) / 1e6); if ((i > 300 && i < 1000) || i > 1300) { worst = fmax(worst, fabs(c.tick(t) - 40 * (i + 0.)) / 40 * 60 / bpm / 24); CHECK(fabs(c.bpm() - bpm) < .6); } } printf("  orologio in ingresso: errore massimo %.2f ms con +-1 ms di disturbo\n", worst * 1000); CHECK(worst < .0007); CHECK(c.alive(t + .1) && !c.alive(t + 1)); }
+  // note: canale, porta, tempo giusto
+  { Rig r; r.g.setProgram(FirstMidi + 2); r.g.tapNote(0, 60); r.g.tapNote(G1_4, 64); r.jitter = .001; r.run(.3); r.got.clear(); r.g.play(true); r.run(2.2); auto a = r.when(0x92, 0, 60), c = r.when(0x92, 0, 64), off = r.when(0x82, 0, 60); CHECK(a.size() == 1 && c.size() == 1 && off.size() == 1); if (a.size() && c.size()) CHECK(fabs(c[0] - a[0] - .5) < .0003); r.g.stop(); r.run(.1); CHECK(r.when(0x92).size() == r.when(0x82).size());
+    // a mano: subito; trasposizione; il program cambia a nota tenuta e si spegne quella giusta
+    midi::Slot s = r.h.slot(2); s.transpose = 12, s.port = "DIN B"; r.h.set(2, s); r.run(.01); r.got.clear(); r.g.audition(50, .5f); double t0 = wall; r.run(.02); auto x = r.when(0x92, 1, 62); CHECK(x.size() == 1 && x[0] - t0 < .004); s.channel = 7, s.transpose = 0; r.h.set(2, s); r.g.audition(50, 0); r.run(.02); CHECK(r.when(0x82, 1, 62).size() == 1 && r.when(0x87, 1).empty()); }
+  // pad: note scelte
+  { Rig r; r.g.setProgram(FirstMidiDrum); midi::Slot s = r.h.slot(32); CHECK(s.channel == 9 && s.note[0] == 36); s.note[3] = 42; r.h.set(32, s); r.run(.01); r.g.pad(3, 1); r.run(.02); r.g.pad(3, 0); r.run(.02); CHECK(r.when(0x99, 0, 42).size() == 1 && r.when(0x89, 0, 42).size() == 1); r.g.setBank(1); r.g.pad(0, 1); r.run(.02); CHECK(r.when(0x99, 0, 52).size() == 1); CHECK(r.g.trackProgram() == FirstMidiDrum); GrooveState st; r.g.state(st); CHECK(st.hits[0] == 1); }
+  // clock in uscita: solo dove richiesto, 24 per quarto, START insieme al primo colpo, anche da fermi
+  // una porta dritta e una con lo swing: stessi colpi, i sedicesimi pari in ritardo solo sulla seconda; la scelta si salva
+  { Rig r; midi::PortSetup p; p.clock = 1; r.h.setPort("DIN A", p); p.clock = 2; r.h.setPort("DIN B", p); r.g.addSwing(16); r.g.play(true); r.run(4); auto a = r.when(0xF8, 0), b = r.when(0xF8, 1); auto a0 = r.when(0xFA, 0), b0 = r.when(0xFA, 1); CHECK(a0.size() == 1 && b0.size() == 1 && abs((int)a.size() - (int)b.size()) <= 1);
+    size_t i = 0, k = 0; while (i < a.size() && a[i] < a0[0]) i++; while (k < b.size() && b[k] < b0[0]) k++; for (int n = 0; n < 24; n++) CHECK(fabs(b[k + n * 6] - a[i + n * 6] - (n & 1 ? .25 * .66 - .125 : 0)) < .001);
+    CHECK(r.h.saveSetup("/tmp/ck.txt")); midi::Hub q; CHECK(q.loadSetup("/tmp/ck.txt") && q.port("DIN A").clock == 1 && q.port("DIN B").clock == 2); r.g.stop(); r.run(.1); CHECK(r.when(0xFC, 0).size() == 1 && r.when(0xFC, 1).size() == 1); }
+  { Rig r; midi::PortSetup p; p.clock = true; r.h.setPort("DIN B", p); r.jitter = .001; r.run(1); r.got.clear(); r.run(1); CHECK(abs((int)r.when(0xF8, 1).size() - 48) <= 1 && r.when(0xF8, 0).empty()); r.got.clear(); r.g.play(true); r.run(2); auto k = r.when(0xF8, 1), s = r.when(0xFA, 1); CHECK(s.size() == 1); size_t i = 0; while (i < k.size() && k[i] < s[0]) i++; CHECK(k[i] - s[0] < .0002); double worst = 0; for (size_t j = i; j < k.size(); j++) worst = fmax(worst, fabs(k[j] - k[i] - (j - i) * .5 / 24)); printf("  clock in uscita: errore massimo %.3f ms\n", worst * 1000); CHECK(worst < .0003 && k.size() - i > 90); r.g.stop(); r.run(.1); CHECK(r.when(0xFC, 1).size() == 1);
+    // riparte a meta': posizione e CONTINUE sul sedicesimo dopo
+    r.g.locate(1000); r.got.clear(); r.g.play(false); r.run(.5); CHECK(r.when(0xF2, 1, 5).size() == 1 && r.when(0xFB, 1).size() == 1 && r.when(0xFA, 1).empty()); CHECK(fabs(r.when(0xFB, 1)[0] - r.when(0xF2, 1)[0] - 200 / 1920.) < .0005); r.got.clear(); r.g.play(true); r.run(.1); CHECK(r.when(0xFC, 1).size() == 1 && r.when(0xFA, 1).size() == 1); }
+  // orologio esterno: la nota cade sul movimento del padrone, con ritardo e disturbo, anche se il tempo cambia
+  { Rig r; r.g.setProgram(FirstMidi); for (int b = 0; b < 8; b++) r.g.tapNote(b * G1_4, 60); r.h.setSyncFrom("DIN A"); r.jitter = .001; unsigned q = 9; double t = wall + .2; std::vector<double> beat; for (int i = 0; i < 24 * 40 - 8; i++) { if (i == 48) r.in.push_back({t - .001, 0, {0xFA}}); if (i >= 48 && !(i % 24)) beat.push_back(t); r.in.push_back({t + (rand_r(&q) % 1000) / 1e6, 0, {0xF8}}); t += 60 / (i < 480 ? 133. : 128.) / 24; } r.in.push_back({t, 0, {0xFC}}); r.run(t - wall + .3); auto a = r.when(0x90, 0, 60); CHECK(a.size() == beat.size()); double late = 0, w = 0; int n = 0; for (size_t i = 4; i < a.size() && i < beat.size(); i++) { const double e = a[i] - beat[i]; if (i < 16 || i > 26) { late += e, n++; } w = fmax(w, fabs(e)); } printf("  dietro un orologio esterno: %.2f ms in media, %.2f al massimo (cambio di tempo compreso)\n", late / n * 1000, w * 1000); CHECK(fabs(late / n) < .0012 && w < .012); CHECK(!r.g.running()); GrooveState st; r.g.state(st); CHECK(fabs(st.bpm - 128) < .3); r.run(1); r.g.state(st); CHECK(fabs(st.bpm - 128) < .11);
+    r.in.clear(), r.at = 0; t = wall + .1; for (int i = 0; i < 200; i++) { if (i == 48) r.in.push_back({t - .001, 0, {0xF2, 4, 0, 0xFB}}); r.in.push_back({t, 0, {0xF8}}); t += 60 / 120. / 24; } r.got.clear(); r.run(1.4); a = r.when(0x90, 0, 60); CHECK(r.g.running() && a.size() >= 1 && fabs(a[0] - r.in[49].t) < .015); }
+  // PLAY dalla macchina mentre arriva il clock: si va al suo tempo, sui suoi colpi
+  { Rig r; r.g.setProgram(FirstMidi); r.g.tapNote(G1_4, 60); r.h.setSyncFrom("*"); double t = wall + .01; const double T = 60 / 100. / 24; for (int i = 0; i < 400; i++) r.in.push_back({t + i * T, 1, {0xF8}}); r.run(1); r.g.play(true); r.run(3); auto a = r.when(0x90, 0, 60); CHECK(a.size() == 1); double f = (a[0] - t) / T; CHECK(fabs(f - round(f)) * T < .0015); }
+  // tastiera: suona e registra nella traccia; running status, tempo reale in mezzo, sysex; rotelle dritte allo strumento
+  { Rig r; r.g.setProgram(FirstMidi + 1); r.run(.01); r.feed(2, {0x95, 60, 100, 64, 0xF8, 90}); r.run(.02); CHECK(r.when(0x91, 0, 60).size() == 1 && r.when(0x91, 0, 64).size() == 1); r.feed(2, {60, 0, 0xF0, 1, 2, 3, 0xF7, 0x85, 64, 0}); r.run(.02); CHECK(r.when(0x81, 0, 60).size() == 1 && r.when(0x81, 0, 64).size() == 1); r.feed(2, {0xE5, 1, 65, 0xB5, 1, 99, 0xD5, 20, 0xC5, 7}); CHECK(r.when(0xE1).size() == 1 && r.when(0xB1, 0, 1).size() == 1 && r.when(0xD1).size() == 1 && r.when(0xC1).size() == 1);
+    r.g.record(2); r.g.play(true); r.run(.51); r.feed(2, {0x95, 67, 100}); r.run(.2); r.feed(2, {0x95, 67, 0}); r.run(.1); static NoteView v[64]; int n = r.g.notes(v, 64, 0, 1 << 30); CHECK(n == 1 && v[0].id == 67 && v[0].tick == 960 && v[0].dur > 330 && v[0].dur < 430); r.g.stop();
+    midi::PortSetup p; p.channel = 3; r.h.setPort("Tastiera", p); r.got.clear(); r.feed(2, {0x95, 60, 100}); r.run(.02); CHECK(r.when(0x91).empty()); r.feed(2, {0x93, 60, 100, 0x83, 60, 0}); r.run(.02); CHECK(r.when(0x91).size() == 1); r.g.setProgram(FirstDrum); r.feed(2, {0x93, 36, 100}); { ExtSync x; r.h.before(wall, 128, 48000, x); r.g.process(128, r.b, &x); int nd; const DrumHit *d = r.g.drums(nd); CHECK(nd == 1 && d[0].pad == 0 && d[0].program == 0); } }
+  // banco e program change: quando cambiano, al caricamento, alla porta che torna; PANIC
+  { Rig r; midi::Slot s = r.h.slot(0); s.msb = 1, s.lsb = 2, s.program = 42; r.h.set(0, s); r.run(.01); CHECK(r.got.size() == 3 && r.got[0].m.b[1] == 0 && r.got[1].m.b[1] == 32 && r.got[2].m.b[0] == 0xC0 && r.got[2].m.b[1] == 42); r.got.clear(); s.transpose = 1; r.h.set(0, s); r.run(.01); CHECK(r.got.empty()); r.h.setPorts({"DIN B"}); r.run(.01); r.h.setPorts({"DIN B", "DIN A"}); r.run(.01); CHECK(r.when(0xC0, 1, 42).size() == 1);
+    s.name = "Moog"; s.port = "Synth USB 1"; r.h.set(0, s); midi::Slot d = r.h.slot(40); d.note[63] = 7; r.h.set(40, d); CHECK(r.h.saveSlots("/tmp/midi_slots.txt")); r.h.clearAll(); CHECK(r.h.slot(0).program == -1); CHECK(r.h.loadSlots("/tmp/midi_slots.txt")); s = r.h.slot(0); CHECK(s.name == "Moog" && s.port == "Synth USB 1" && s.program == 42 && s.msb == 1 && s.transpose == 1 && r.h.slot(40).note[63] == 7 && r.h.slot(40).note[0] == 36); CHECK(!r.h.loadSlots("/tmp/non_c_e") && r.h.slot(0).name == "Midi01"); auto k = r.h.known(); CHECK(k.size() == 2);
+    midi::PortSetup p; p.clock = true, p.notes = false, p.channel = 4; r.h.setPort("Un nome, con spazi", p); r.h.setSyncFrom("Un nome, con spazi"); r.h.outDelay = 7; r.h.pcOnPlay = true; CHECK(r.h.saveSetup("/tmp/midi_setup.txt")); midi::Hub h2; CHECK(h2.loadSetup("/tmp/midi_setup.txt") && h2.port("Un nome, con spazi").clock && !h2.port("Un nome, con spazi").notes && h2.port("Un nome, con spazi").channel == 4 && h2.syncFrom() == "Un nome, con spazi" && h2.outDelay == 7 && h2.pcOnPlay);
+    r.h.setPorts({"DIN A"}); r.h.pcOnPlay = false; r.g.setProgram(FirstMidi); r.g.audition(60, 1); r.run(.02); r.got.clear(); r.h.askPanic(); r.run(.02); CHECK(r.when(0x80, 0, 60).size() == 1 && r.when(0xB0, 0, 123).size() == 1); }
+  // scorrere le destinazioni da MAIN
+  { Rig r; auto used = [&](int i) { return r.g.tracksOn(FirstMidi + i); }; auto go = [&](int d) { int n = r.h.step(r.g.trackProgram() - FirstMidi, d, used); if (n >= 0) r.g.setProgram(FirstMidi + n); return n >= 0; }; auto at = [&] { midi::Slot q = r.h.slot(r.g.trackProgram() - FirstMidi); return q.port + " " + std::to_string(q.channel + 1); };
+    r.g.setProgram(FirstMidiDrum); CHECK(at() == "DIN A 10"); go(1); CHECK(at() == "DIN A 11"); for (int i = 0; i < 6; i++) go(1); CHECK(at() == "DIN B 1"); go(16); CHECK(at() == "Tastiera 1"); go(100); CHECK(at() == "Tastiera 16"); go(1); CHECK(at() == "Tastiera 16"); go(-100); CHECK(at() == "DIN A 1"); CHECK(isMidiDrum(r.g.trackProgram()));
+    // un'altra traccia non si sposta; un program con un nome resta dov'e', e lo si ritrova passando
+    r.g.setProgram(FirstMidi); const int mine = r.g.trackProgram(); r.g.setTrack(1); r.g.setProgram(mine); go(2); CHECK(at() == "DIN A 3" && r.g.trackProgram() != mine); r.g.setTrack(0); CHECK(at() == "DIN A 1"); midi::Slot q = r.h.slot(20); q.name = "Moog", q.port = "Tastiera", q.channel = 4; r.h.set(20, q); go(36); CHECK(r.g.trackProgram() == FirstMidi + 20); go(1); CHECK(at() == "Tastiera 6" && r.h.slot(20).name == "Moog" && r.h.slot(20).channel == 4); go(-1); CHECK(r.g.trackProgram() == FirstMidi + 20);
+    for (int t = 0; t < 40; t++) { r.g.setTrack(t % 64); r.g.setProgram(FirstMidi); CHECK(go(40) || t > 25); } for (int i = 0; i < 48; i++) CHECK(!r.h.slot(i).port.empty()); }
+  // eventi Param: salvati, ripresi, mandati come CC
+  { FILE *f = fopen("/tmp/p.txt", "w"); fprintf(f, "GROOVE 2\nseq 0 2 120 50 240 -1 -1\ntrack 0 %d 0 0 0\np 0 74 0.50000\np 960 128 0.50000\np 1000 65538 0.25000\nn 0 100 60 0.5000 100\nend\n", FirstMidi); fclose(f); Rig r; CHECK(r.g.load("/tmp/p.txt")); r.run(.01); r.got.clear(); r.g.play(true); r.run(.7); CHECK(r.when(0xB0, 0, 74).size() == 1 && r.when(0xE0).size() == 1); for (auto &x : r.got) if (x.m.b[0] == 0xE0) CHECK(x.m.b[2] == 64); r.g.stop(); CHECK(r.g.save("/tmp/p2.txt")); char l[200]; int n = 0; f = fopen("/tmp/p2.txt", "r"); while (fgets(l, 200, f)) n += l[0] == 'p' && l[1] == ' '; fclose(f); CHECK(n == 3); }
+  // manopole, rotelle e pressione da fuori con una traccia di ogni tipo: solo le tracce MIDI le mandano avanti (con AUDIO, BEZIER, FOGG e CV l'app cadeva)
+  for (int p = 0; p < Programs; p++) { Rig r; r.g.setProgram(p); CHECK(r.g.trackProgram() == p); r.run(.01); r.got.clear(); for (int c = 0; c < 128; c++) r.feed(2, {0xB0, (uint8_t)c, 64}); r.feed(2, {0xE0, 1, 65, 0xD0, 20, 0xC0, 7, 0xA0, 60, 9}); r.run(.02); CHECK(r.got.empty() == !isMidi(p)); }
+  // byte a caso: nessun danno. Due thread insieme
+  { Rig r; unsigned q = 1; for (int i = 0; i < 200000; i++) r.feed(rand_r(&q) % 3, {(uint8_t)rand_r(&q)}); r.g.stop(); r.run(.1); pthread_t t; pthread_create(&t, 0, hammer, &r); r.run(1.5); pthread_join(t, 0); CHECK(!r.h.lost); }
+  printf("midi: %d checks, %d failed\n", checks, fails); return fails != 0;
+}

@@ -1,0 +1,23 @@
+Simurgh301 beta - notes for testers (MPC One, MPC X, MPC Live II)
+=============================================================
+
+Thank you! On the MPC One this app has never run; on the X and the Live II only one tester each has tried it. It was
+written from the hardware information published by Akai / inMusic, so some things may be wrong. It installs nothing and does not write to the internal Akai drive. The MPC app is closed while Simurgh301 runs and comes back when
+you exit.
+
+BEFORE    Save your MPC project. Turn your speakers and headphones down.
+START     Copy the Simurgh301 folder into Launchers, open the Launchers page on the MPC, tap Simurgh301 once.
+EXIT      Hold the red X (top right) for one second. If touch does not work: hold SHIFT, then hold STOP for two seconds.
+          If nothing works: turn the MPC off and on again.
+
+PLEASE CHECK
+  1. Picture: the right way up? Colors right?
+  2. Touch: do the buttons react where you touch them? All four corners?
+  3. Pads: do they light up and play in the right order? (MAIN: choose TYPE = DRUM, then load a folder in SAMPLES.)
+  4. Buttons: which ones do nothing, or do the wrong thing? Any button whose light looks wrong?
+  5. Q-Links: does each one move the right value (Q1-Q4)? On the X: do the small displays show Q1-Q4?
+  6. Sound: outputs 1/2, the others too (MIX page, OUTPUT field), headphones, inputs (RECORD page).
+  7. MIDI DIN in and out, USB MIDI.
+  8. Exit: does the MPC app come back normally, with sound?
+
+SEND BACK  open an issue on the GitHub page, with the file simurgh301.log that appears in the Simurgh301 folder, even if everything worked, and a photo if the screen looks wrong.

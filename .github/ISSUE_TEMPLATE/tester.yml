@@ -1,0 +1,26 @@
+name: It runs on my MPC (or not)
+description: A report from a tester, above all for the MPC One and X SE
+labels: [tester report]
+body:
+  - type: dropdown
+    id: model
+    attributes:
+      label: Your MPC
+      options: [MPC X, MPC X SE, MPC One, MPC One+, MPC Live II, MPC Live (mk1)]
+    validations: {required: true}
+  - type: checkboxes
+    id: ok
+    attributes:
+      label: What works
+      options:
+        - label: Picture and touch
+        - label: Pads, buttons and Q-Links
+        - label: Sound, outputs and inputs
+        - label: MIDI
+        - label: CV outputs
+        - label: Exit, back to the MPC app
+  - type: textarea
+    id: notes
+    attributes:
+      label: Notes and log
+      description: What is wrong or missing. Drag here simurgh301.log - it lists the names of your drives, samples and MIDI devices, and this page is public.

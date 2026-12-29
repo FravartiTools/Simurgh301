@@ -1,0 +1,28 @@
+name: Something does not work
+description: A crash, a wrong sound, a button that does nothing
+labels: [bug]
+body:
+  - type: dropdown
+    id: model
+    attributes:
+      label: Your MPC
+      options: [MPC Live (mk1), MPC Live II, MPC X, MPC X SE, MPC One, MPC One+]
+    validations: {required: true}
+  - type: input
+    id: version
+    attributes: {label: Simurgh301 version, placeholder: 1.0 beta 3}
+    validations: {required: true}
+  - type: input
+    id: os
+    attributes: {label: MPC OS version, placeholder: "3.11"}
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened, and what were you doing?
+      description: If you can make it happen again, write the steps. Tell us also which MIDI controllers were connected.
+    validations: {required: true}
+  - type: textarea
+    id: log
+    attributes:
+      label: Log
+      description: Drag here simurgh301.log, or simurgh301-crash.log. It lists the names of your drives, samples and MIDI devices, and this page is public - read it first.
