@@ -4,6 +4,10 @@
 
 **The ER-301, a 64-track sequencer and a sampler, running on your Akai MPC.** By **Giona Vinti** (Fravarti Tools) and **Srosh** (Claude).
 
+[<img src="docs/images/download.png" alt="Download Simurgh301" width="360">](https://github.com/FravartiTools/Simurgh301/releases/download/v1.0-beta.5/Simurgh301-1.0-beta-5.zip)
+
+**Version 1.0 beta 5**, 12 MB, for MPC OS 3.11 &nbsp;·&nbsp; [How to install it](#installing) &nbsp;·&nbsp; [What is new](CHANGELOG.md) &nbsp;·&nbsp; [All the versions](https://github.com/FravartiTools/Simurgh301/releases)
+
 ![The MAIN page](docs/images/main.png)
 
 Simurgh301 is a free, standalone app for the Akai MPC. It starts from the **Launchers** page of MPC OS and brings together the modular architecture of the
@@ -48,7 +52,7 @@ Do you have a One, or an X SE? Your report is worth a lot: see [BETA-TESTERS.txt
 
 ## Installing
 
-1. Download `Simurgh301-….zip` from [**Releases**](../../releases) (not the green *Code* button: that is the source).
+1. Download [**Simurgh301-1.0-beta-5.zip**](https://github.com/FravartiTools/Simurgh301/releases/download/v1.0-beta.5/Simurgh301-1.0-beta-5.zip) (not the green *Code* button: that is the source). The older ones are in [Releases](https://github.com/FravartiTools/Simurgh301/releases).
 2. Unzip it and copy the whole `Simurgh301` folder into `Launchers`, on the USB stick, SD card or drive you use for your Launchers.
 3. Save your MPC project. Open the Launchers page on the MPC and tap **Simurgh301** once.
 
