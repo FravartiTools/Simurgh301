@@ -11,6 +11,7 @@
 #include <sys/mman.h>
 #include <unistd.h>
 #include <vector>
+#include <time.h>
 
 struct LiveScreen
 {
@@ -22,7 +23,10 @@ struct LiveScreen
     do r = ioctl(f, req, a); while (r < 0 && (errno == EINTR || errno == EAGAIN));
     return r;
   }
-  bool open(const char *path, int W = 1280, int H = 800)
+  // Millisecondi dall'accensione, uguali per tutti i programmi: lo splash comincia in uno e finisce nell'altro
+  static uint32_t clock() { timespec t; clock_gettime(CLOCK_BOOTTIME, &t); return (uint32_t)(t.tv_sec * 1000ll + t.tv_nsec / 1000000); }
+  // first: un'immagine gia' pronta (i pixel cosi' come sono in memoria), per non passare dal nero
+  bool open(const char *path, int W = 1280, int H = 800, const char *first = 0)
   {
     int fd = ::open(path, O_RDWR | O_CLOEXEC);
     if (fd < 0)
@@ -122,6 +126,12 @@ struct LiveScreen
       return false;
     }
     memset(map, 0, cd.size);
+    if (FILE *q = first ? fopen(first, "rb") : 0)
+    {
+      std::vector<char> all((size_t)cd.pitch * W);
+      if (all.size() <= cd.size && fread(all.data(), 1, all.size(), q) == all.size() && fgetc(q) == EOF) memcpy(map, all.data(), all.size());
+      fclose(q);
+    }
     pixels = (uint32_t *)map;
     pitch = cd.pitch / 4;
     fb = f.fb_id;

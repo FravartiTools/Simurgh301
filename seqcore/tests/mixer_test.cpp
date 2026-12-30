@@ -9,7 +9,7 @@ static int total, failed;
 #define CHECK(x) do { total++; if (!(x)) { failed++; printf("riga %d: %s\n", __LINE__, #x); } } while (0)
 static float er[128 * 4], inL[128], inR[128], click[128];
 static bool eq(float a, float b, float t = 1e-4f) { return fabsf(a - b) < t; }
-static void go(Mixer &m, int k = 2) { for (; k; k--) m.process(er, inL, inR, click, 128); }
+static void go(Mixer &m, int k = 60) { for (; k; k--) m.process(er, inL, inR, click, 128); }
 static float o(Mixer &m, int c) { return m.out(c)[100]; }
 int main() {
   for (int i = 0; i < 128; i++) { er[i * 4] = .1f; er[i * 4 + 1] = .2f; er[i * 4 + 2] = .4f; er[i * 4 + 3] = .8f; inL[i] = .3f; inR[i] = .5f; }
@@ -41,4 +41,9 @@ int main() {
   { static Mixer z; static volatile bool run = true; pthread_t t; pthread_create(&t, 0, [](void *) -> void * { unsigned s = 1; for (int i = 0; i < 300000; i++) { Strip &x = z.strip[rand_r(&s) % Strips]; x.level = (rand_r(&s) % 100) / 99.f; x.pan = (rand_r(&s) % 21 - 10) / 10.f; int k = &x - z.strip, u = rand_r(&s) % NOutputs; if (Mixer::allowed(k, u)) x.output = u; if (k < Channels) x.input = rand_r(&s) % NInputs; x.send[i & 3] = (rand_r(&s) % 100) / 99.f; x.pre[i & 3] = i & 8; x.mute = i & 1; if (i % 20000 == 0) { z.save("/tmp/mz.txt"); z.load("/tmp/mz.txt"); } } run = false; return 0; }, 0);
     bool fine = true; while (run) { z.process(er, inL, inR, click, 128); for (int c = 0; c < 6; c++) fine &= std::isfinite(o(z, c)) && fabsf(o(z, c)) < 200; } pthread_join(t, 0); CHECK(fine); }
   { static Mixer z; static float k[128]; for (float &x : k) x = .2f; z.strip[Master].level = .6f; z.strip[Master].output = Out34; for (int i = 0; i < 2; i++) z.process(er, inL, inR, k, 128); z.printing = true; for (int i = 0; i < 2; i++) z.process(er, inL, inR, k, 128); bool same = true; for (int c = 0; c < 2; c++) for (int i = 0; i < 128; i++) same &= eq(z.print(c)[i], z.out(2 + c)[i] - .1f) && z.print(c)[i] > .01f; CHECK(same); z.strip[Master].output = Out12; z.strip[Master].mute = true; for (int i = 0; i < 2; i++) z.process(er, inL, inR, k, 128); CHECK(z.print(0)[60] == 0); }   // esportazione: master dopo il fader, senza metronomo
+  // Il volume che salta non fa click: basso a 60 Hz, il fader va di colpo altrove; nessuna piega brusca, e in 50 ms si arriva
+  for (int what = 0; what < 3; what++) { static Mixer z; static float u[128], none[512]; const float *dr[72][2] = {{0}}; dr[6][0] = dr[6][1] = u; Strip &x = z.strip[what == 1 ? (int)Master : 6]; x.level = .8f; x.pan = 0; long t = 0; float q[3] = {0}, bend = 0, still = 0;
+    for (int b = 0; b < 200; b++) { if (b == 100) { if (what == 2) x.pan = -1; else x.level = .4f; } for (float &v : u) v = .5f * sinf(6.2831853f * 60 * t++ / 48000); z.process(none, none, none, none, 128, dr);
+      for (int i = 0; i < 128; i++) { q[0] = q[1], q[1] = q[2], q[2] = z.out(1)[i]; if (b > 1) (b < 100 ? still : bend) = fmaxf(b < 100 ? still : bend, fabsf(q[2] - 2 * q[1] + q[0])); } }
+    CHECK(still > 0 && bend < still * 8 + 2e-6f); CHECK(eq(z.strip[6].peakR.exchange(0) >= 0, 1)); }
   printf("mixer: %d checks, %d failed\n", total, failed); return failed != 0; }

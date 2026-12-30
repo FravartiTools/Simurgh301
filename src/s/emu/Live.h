@@ -94,6 +94,8 @@ namespace emu
     size_t midiStep = 0;
     size_t step = 0;
     const char *shot = 0;
+    uint32_t splashUntil = 0;                        // fino a quando resta l'immagine di avvio (LiveScreen::clock); un dito la toglie
+    bool splashOver();
     uint32_t lastShot = 0;
     int shots = 0;
   };

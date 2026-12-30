@@ -133,7 +133,30 @@ namespace emu
         midi.push_back(k), m += used;
     }
 
-    if (!display.open("/dev/dri/card0") && !display.open("/dev/dri/card1"))
+    // L'immagine di avvio resta sullo schermo almeno due secondi in tutto. Intanto qui si carica, e l'audio parte lo stesso
+    const char *dir = getenv("ER301_SPLASH");
+    std::string first;
+    if (dir)
+    {
+      first = std::string(dir) + "/splash.raw";
+      unsigned at = 0;
+      if (FILE *f = fopen((std::string(dir) + "/splash.at").c_str(), "r"))
+      {
+        if (fscanf(f, "%u", &at) != 1) at = 0;
+        fclose(f);
+      }
+      const uint32_t now = LiveScreen::clock();
+      if (at && now - at < 2000) splashUntil = at + 2000;
+      if (at) SAY("splash: on the screen for %u ms so far", now - at);
+    }
+    const bool shown = display.open("/dev/dri/card0", W, H, dir ? first.c_str() : 0) || display.open("/dev/dri/card1", W, H, dir ? first.c_str() : 0);
+    if (dir)
+    {
+      // Il programma di avvio teneva viva l'immagine: ora puo' chiudersi
+      if (FILE *f = fopen((std::string(dir) + "/splash.done").c_str(), "w")) fclose(f);
+      remove(first.c_str());
+    }
+    if (!shown)
     {
       SAY("screen: no usable DRM output");
       if (!shot)
@@ -218,11 +241,24 @@ namespace emu
   }
 
   // Si spediscono al pannello solo le zone ridisegnate
-  void Live::present(const std::vector<SDL_Rect> &dirty)
+  bool Live::splashOver()
   {
+    if (!splashUntil) return true;
+    if ((int32_t)(splashUntil - LiveScreen::clock()) > 0) return false;
+    splashUntil = 0;
+    return true;
+  }
+  void Live::present(const std::vector<SDL_Rect> &changed)
+  {
+    static bool held = false;
+    static const std::vector<SDL_Rect> all = {{0, 0, W, H}};
+    const bool over = splashOver();
+    const std::vector<SDL_Rect> &dirty = held && over ? all : changed;      // finito lo splash, tutta la pagina in una volta
+    if (held && over) SAY("splash: over");
+    held = !over;
     const uint32_t *s = (const uint32_t *)surface->pixels;
     const int sp = surface->pitch / 4, B = 16;
-    if (display.pixels)
+    if (display.pixels && over)
       for (const SDL_Rect &r : dirty)
         // Orizzontale (x, y) -> pannello verticale (y, 1279 - x), a blocchi per la cache
         for (int by = r.y; by < r.y + r.h; by += B)
@@ -297,6 +333,7 @@ namespace emu
       }
       t.t0 = SDL_GetTicks();
       t.role = x >= ExitBox.x - 4 && y < 54 ? Exit : Panel;
+      if (!splashOver()) splashUntil = 0, t.role = None;       // toglie lo splash, e non preme cio' che c'e' sotto
       if (t.role == Panel)
         screen.down(this, k, x, y);
     }

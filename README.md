@@ -1,3 +1,5 @@
+![Simurgh301: the ER-301, a 64-track sequencer and a sampler, running on your Akai MPC](docs/images/banner.jpg)
+
 # Simurgh301
 
 **The ER-301, a 64-track sequencer and a sampler, running on your Akai MPC.** By **Giona Vinti** (Fravarti Tools) and **Srosh** (Claude).
@@ -54,6 +56,8 @@ To exit, hold the red **X** at the top right for one second.
 
 **Updating:** replace everything in the folder **except `home`**, which holds your projects, sounds and settings.
 
+**Your own start picture:** put a `splash.png`, up to 1280 x 800, in the `home` folder. Your version of the Simurgh is welcome there!
+
 The full manual is [README.txt](README.txt), also included in the download.
 
 ## Support the project
@@ -98,11 +102,22 @@ See [BUILDING.md](BUILDING.md). The comments in the Simurgh301 code are in Itali
 
 And thank you, for playing it.
 
+## The Simurgh
+
+In Persian myth the Simurgh is the great bird that has seen everything and heals with its feathers. Ours carries a 16-pad grid on its shoulder, a mixer channel on
+every blade of its wings, and a jack for a lance.
+
+![The Simurgh301 mecha, piece by piece](docs/images/mecha.jpg)
+
+Make your own version of it! The artwork is by Giona Vinti (Fravarti Tools), under [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/): share it and
+change it as you like, say where it comes from, keep the same license, and do not sell it.
+
+
 ## License
 
 Simurgh301 is free software under the **GNU GPL, version 2 or later**, with **no warranty of any kind**: you use it at your own risk.
 
-All the parts it is made of, with their licenses, are in [LICENSE.md](LICENSE.md).
+All the parts it is made of, with their licenses, are in [LICENSE.md](LICENSE.md). The Simurgh301 artwork is not under the GPL: it has its own license, written above.
 
 Simurgh301 is not made, approved or endorsed by Akai Professional, inMusic, Ableton, Orthogonal Devices or Anthropic, and contains no Akai software. Their names are
 trademarks of their owners, used here only to say what the app works with.

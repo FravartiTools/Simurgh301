@@ -43,6 +43,13 @@ own versions.
 
 Portions of this software are copyright 2024 The FreeType Project (www.freetype.org). All rights reserved.
 
+## Artwork
+
+The Simurgh301 mecha artwork (the `art` folder, `docs/images/banner.jpg`, `docs/images/mecha.jpg` and the pictures made from it) is (C) 2026 Giona Vinti (Fravarti Tools), under the
+Creative Commons Attribution-NonCommercial-ShareAlike 4.0 International license: https://creativecommons.org/licenses/by-nc-sa/4.0/
+These are separate files, which the program shows if it finds them and works without: they are not part of the program, and the GPL does not cover them.
+The lettering uses Saira Condensed, Dela Gothic One, Lalezar and Noto Sans CJK JP, all under the SIL Open Font License 1.1. The font files are not included here.
+
 ## Trademarks
 
 Ableton and Link are trademarks of Ableton AG; Claude of Anthropic; Akai, Akai Professional and MPC of inMusic; the ER-301 is a module by Orthogonal Devices.

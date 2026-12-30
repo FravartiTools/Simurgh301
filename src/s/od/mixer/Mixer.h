@@ -4,6 +4,7 @@
 #pragma once
 #include <od/mixer/Fx.h>
 #include <atomic>
+#include <math.h>
 #include <stdint.h>
 
 namespace mix
@@ -79,6 +80,15 @@ namespace mix
     int tapNow_;
     const float *mon_[2] = {0, 0};
     float monAt_ = 0, monTo_ = 0;
+    // Fader, pan e mandate non saltano: due passi morbidi in fila, una curva a S di circa 15 ms. Il muto invece resta netto
+    struct Ease { float a = -1, b = -1; float go(float to, float k, bool now)
+    {
+      if (now || a < 0) return a = b = to;           // la prima volta si parte gia' al proprio posto
+      a += (to - a) * k, b += (a - b) * k;
+      if (fabsf(to - a) < 1e-5f && fabsf(to - b) < 1e-5f) a = b = to;
+      return b;
+    } };
+    struct Eased { Ease level[2], side[2], send[Sends]; } ease_[Strips + Channels];
     float was_[Strips + Channels][2], wasSend_[Strips + Channels][Sends][2];   // in fondo: il campionatore sui canali
     bool drumOn_[Channels];
     float key_[Strips][2][MaxFrames];   // segnale verso gli effetti; i punti presi come sidechain, prima del fader

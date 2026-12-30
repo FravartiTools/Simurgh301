@@ -1,4 +1,4 @@
-Simurgh301 (Fravarti Tools) - ER-301, sequencer and sampler on the Akai MPC - version 1.0 beta 3
+Simurgh301 (Fravarti Tools) - ER-301, sequencer and sampler on the Akai MPC - version 1.0 beta 5
 ========================================================================================
 
 WHAT IT IS
@@ -601,6 +601,11 @@ IF SOMETHING GOES WRONG
   Upside-down picture: write 90 (or 270, the opposite of what the log says) in a file named rotation.txt next to simurgh301.sh; if only the
   touch is mirrored, do the same in touch.txt. The log is simurgh301.log (updated every 30 seconds): please
   add it to any problem report. It lists the names of your drives, samples and MIDI devices: read it first if you prefer to keep them private.
+
+START PICTURE AND ABOUT
+  The picture at the start stays for two seconds in all, loading included: a touch takes it away. You can use your own: a .png file named
+  splash.png, up to 1280 x 800, in the home folder of Simurgh301. The bar passes at the bottom, from 732 to 744. Delete the file to go back.
+  MENU > ABOUT: version, authors, thank yous and the mecha. The drawings are in the art folder, with their own license.
 
 SUPPORT THE PROJECT
   Simurgh301 is free, and always will be. If you like my work, you can support me with a donation: paypal.me/fravartitools

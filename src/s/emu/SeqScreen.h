@@ -24,7 +24,7 @@ namespace emu
   class SeqScreen
   {
   public:
-    enum Page { Main, Grid, Mute, Seqs, Edit, Er301, Menu, Tc, Pads, Proj, BarsPg, Mix, Prog, Trim, Files, Rec, Lib, Midi, Auto, Scale, Song, Fx, Look, List, Arp, Samp, Maps, CvPg, NPages };
+    enum Page { Main, Grid, Mute, Seqs, Edit, Er301, Menu, Tc, Pads, Proj, BarsPg, Mix, Prog, Trim, Files, Rec, Lib, Midi, Auto, Scale, Song, Fx, Look, List, Arp, Samp, Maps, CvPg, About, NPages };
     Page page() const { return (Page)current.load(); }
 
     // dal thread del pannello
@@ -210,6 +210,13 @@ namespace emu
     // Program CV (CvProgScreen.inc)
     enum { FCvProg = 4740, FCvOffset = 4755, FCvScale, FCvClock, FCvEvery, FCvFeel, FCvReset, FCvpEnd };   // FCvProg + parametro
     enum { CvName = 7402 };
+    enum { AbOpen = 7420, AbCredits, AbMecha, AbEnd };
+    struct Art { int w = 0, h = 0; bool tried = false; std::vector<uint32_t> px; } art[2];     // ABOUT: i disegni accanto al programma
+    int aboutView = 0;
+    bool aboutAction(int key);
+    void drawAbout();
+    void artService();
+    const Art &picture(int i);
     cv::Rack *volts = 0;
     std::string cvFile, cvSetup;
     std::vector<std::string> cvUndo, cvRedo; int cvLast = -1; uint32_t cvWhen = 0, cvBeats[2] = {0}, cvFlash[2] = {0};

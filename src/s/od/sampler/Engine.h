@@ -130,6 +130,7 @@ namespace smp
       Env env, fenv, penv;
       float gain[2], tail, a1, a2, a3, k, z[2][2];
       double phase; float held, since; uint32_t seed;
+      float soft[2][2];                            // livello e pan dell'audio, a passi morbidi: girare una manopola non deve fare click
       float slide, slideBy;                        // semitoni che mancano alla nota, e quanto cambiano a campione
     };
     pthread_mutex_t mutex_;

@@ -7,7 +7,7 @@ Tested on Ubuntu 24.04 (x86-64). The program runs on 32-bit ARM (the Cortex-A17 
     pip install --break-system-packages swig==4.1.1 pillow
 
     ./build_libs.sh        # libraries, in min/ (downloaded the first time)
-    arm-linux-gnueabihf-g++ -O2 -static -include stdint.h boot/boot.cpp -o boot/boot && arm-linux-gnueabihf-strip boot/boot
+    arm-linux-gnueabihf-g++ -O2 -static -include stdint.h boot/boot.cpp src/s/libs/lodepng/lodepng.cpp -o boot/boot && arm-linux-gnueabihf-strip boot/boot
     ./build_live.sh core emu
     ./pack.sh              # creates OUT/Simurgh301, the folder to copy into Launchers
 

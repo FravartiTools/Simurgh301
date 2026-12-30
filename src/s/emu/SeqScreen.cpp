@@ -4,6 +4,7 @@
 #include <od/sampler/Import.h>
 #include <unistd.h>
 #include <emu/SeqScreen.h>
+#include <lodepng.h>
 #include <emu/Window.h>
 #include <emu/Live.h>
 #include <emu/constants.h>
@@ -295,7 +296,7 @@ namespace emu
     if (k == MGrid) { setPage(Grid); return; }
     if (k == SgSeqs) { setPage(Seqs); return; }
     if (k == StPrev || k == StNext) { stepShow(g, k == StNext ? 1 : -1), focus = FStepShow; return; }
-    if (bezAction(g, k) || fogAction(g, k) || asAction(g, k) || mapAction(g, k) || cvpAction(k) || cvAction(k)) return;
+    if (bezAction(g, k) || fogAction(g, k) || asAction(g, k) || mapAction(g, k) || cvpAction(k) || cvAction(k) || aboutAction(k)) return;
     if (k == AuMixer) { if (reel && isAudio(s.program)) { const int o = reel->strip[s.program - FirstAudio].out - 1; if (o >= 0 && o < mix::Channels) mixSel = o, mixView = o / 8; } setPage(Mix); return; }
     if (k >= AuCut && audioAction(g, k)) return;
     if (k == ArProg) { setPage(Prog); return; }
@@ -689,6 +690,7 @@ namespace emu
         }
     projects.poll();
     cvService();
+    artService();
     fxWatch();
     if (!g)
       return;
@@ -2554,7 +2556,8 @@ namespace emu
       snprintf(a, sizeof a, "PAD %d", i + 1);
       label(x + TW - 14, y + 16, 13, Dim, a, 2);
     }
-    label(24, 758, 16, Dim, "Touch a page or hit its pad.  MENU again: ER-301 and back.");
+    label(24, 762, 16, Dim, "Touch a page or hit its pad.  MENU again: ER-301 and back.");
+    button(1104, 750, 160, 44, "ABOUT", AbOpen, Panel2);
   }
 
   void SeqScreen::drawTc(Groove *g)
@@ -2773,6 +2776,7 @@ namespace emu
 #include <emu/MapScreen.inc>
 #include <emu/CvScreen.inc>
 #include <emu/CvProgScreen.inc>
+#include <emu/AboutScreen.inc>
 #include <emu/ExportScreen.inc>
 #include <emu/FxScreen.inc>
 #include <emu/MeterScreen.inc>
@@ -2804,6 +2808,7 @@ namespace emu
       case Midi: drawMidi(); break;
       case Maps: drawMap(g); break;
       case CvPg: drawCv(); break;
+      case About: drawAbout(); break;
       case Auto: drawAuto(g); break;
       case Scale: drawScale(g); break;
       case List: drawList(g); break;

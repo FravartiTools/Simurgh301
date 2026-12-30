@@ -1,0 +1,6 @@
+The drawings in this folder (splash.png, credits.png, about.png) are (C) 2026 Giona Vinti (Fravarti Tools), under the
+Creative Commons Attribution-NonCommercial-ShareAlike 4.0 International license: https://creativecommons.org/licenses/by-nc-sa/4.0/
+Share them and change them as you like, say where they come from, keep the same license, and do not sell them.
+
+They are separate files that Simurgh301 shows if they are here: they are not part of the program, and the program works without them.
+The program itself is free software under the GNU GPL, version 2 or later.

@@ -15,7 +15,7 @@ namespace emu
     void begin(SDL_Surface *target);
     void fill(int x, int y, int w, int h, uint32_t color);
     void text(int x, int y, int size, uint32_t color, const char *s, int align, int maxW); // align 0 sinistra, 1 centro, 2 destra
-    void image(const uint32_t *px, int iw, int ih, int x, int y, int scale);               // i pixel devono restare validi fino a end()
+    void image(const uint32_t *px, int iw, int ih, int x, int y, int scale, uint32_t key = 0);               // i pixel devono restare validi fino a end(); key: il nome di un'immagine che non cambia, cosi' non si riguarda ogni volta
     const std::vector<SDL_Rect> &end();                                                    // zone cambiate
 
   private:

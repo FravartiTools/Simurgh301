@@ -26,15 +26,17 @@ namespace emu
     if (w > 0 && h > 0)
       add(0, x, y, w, h).color = color;
   }
-  void Canvas::image(const uint32_t *px, int iw, int ih, int x, int y, int scale)
+  void Canvas::image(const uint32_t *px, int iw, int ih, int x, int y, int scale, uint32_t key)
   {
     Command &c = add(2, x, y, iw * scale, ih * scale);
     c.px = px;
     c.size = scale;
     c.color = iw;
     uint32_t h = 2166136261u;
-    for (int i = 0; i < iw * ih; i++)
-      h = mixin(h, px[i]);
+    if (key) h = mixin(mixin(h, key), x * 4099 + y);
+    else
+      for (int i = 0; i < iw * ih; i++)
+        h = mixin(h, px[i]);
     c.hash = h;
   }
   void Canvas::text(int x, int y, int size, uint32_t color, const char *s, int align, int maxW)

@@ -526,6 +526,7 @@ namespace smp
     v.age = age;
     v.vel = vel;
     v.a = p.part(layer);
+    v.soft[0][0] = v.soft[0][1] = v.a.level, v.soft[1][0] = v.soft[1][1] = v.a.pan;
     v.p = p;
     v.base = v.a.data->rate / sr_;
     v.back = p.reverse;
@@ -780,6 +781,13 @@ namespace smp
     blockTime_ = now;
     blockLen_ = n;
     memset(used_, 0, sizeof used_);
+    const float k4 = 1 - expf(-n / (0.004f * (float)sr_));
+    auto ease = [k4](float *s, float to, bool now) {
+      if (now) return s[0] = s[1] = to;
+      s[0] += (to - s[0]) * k4, s[1] += (s[0] - s[1]) * k4;
+      if (fabsf(to - s[0]) < 1e-5f && fabsf(to - s[1]) < 1e-5f) s[0] = s[1] = to;
+      return s[1];
+    };
     // Cio' che si muove dallo schermo vale anche per le voci gia' in corso; l'audio e i suoi punti no
     for (Voice &v : voice_)
       if (v.on && v.program >= 0)
@@ -793,7 +801,7 @@ namespace smp
         const bool one = v.p.oneShot;
         v.p = p;
         v.p.bus = bus, v.p.oneShot = one;
-        v.a.level = q.level, v.a.pan = q.pan, v.a.tune = q.tune;
+        v.a.level = ease(v.soft[0], q.level, v.fresh), v.a.pan = ease(v.soft[1], q.pan, v.fresh), v.a.tune = q.tune;
       }
     int at = 0;
     for (int i = 0; i <= count; i++)

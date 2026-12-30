@@ -146,12 +146,25 @@ namespace mix
       side[0] = p > 0 ? 1 - p : 1;
       side[1] = p < 0 ? 1 + p : 1;
     }
+    Eased &e = ease_[at];
+    // A mano 4 ms per passo; un'automazione puo' cadere su un colpo e deve lasciargli l'attacco: 2 ms
+    const float slow = 1 - expf(-n / (0.004f * 48000)), fast = 1 - expf(-n / (0.002f * 48000));
+    auto pace = [&](int k) { return s.over[k].load(std::memory_order_relaxed) > Strip::Free ? fast : slow; };
+    const float kl = std::max(pace(0), pace(1)), kp = pace(1);
+    float send[Sends];
+    if (i < Channels)
+      for (int k = 0; k < Sends; k++)
+      {
+        const float v = s.now(2 + k);
+        send[k] = e.send[k].go(v > 0 ? gain(v) : 0, pace(2 + k), fresh);
+      }
     const float *src[2] = {l, r};
     const int o = s.output;
     std::atomic<float> *peak[2] = {&s.peakL, &s.peakR};
     for (int c = 0; c < 2; c++)
     {
-      float dry = audible ? side[c] : 0, g = dry * level, w = fresh ? g : was_[at][c];
+      const float whole = e.level[c].go(side[c] * level, kl, fresh), aside = e.side[c].go(side[c], kp, fresh);
+      float dry = audible ? aside : 0, g = audible ? whole : 0, w = fresh ? g : was_[at][c];
       was_[at][c] = g;
       add(target(o, c), src[c], w, g, n);
       if (i == tapNow_)
@@ -163,7 +176,7 @@ namespace mix
       if (i < Channels)
         for (int k = 0; k < Sends; k++)
         {
-          float v = s.now(2 + k), q = v > 0 ? gain(v) * (s.pre[k] ? dry : g) : 0;
+          float q = send[k] * (s.pre[k] ? dry : g);
           add(send_[k][c], src[c], fresh ? q : wasSend_[at][k][c], q, n);
           wasSend_[at][k][c] = q;
         }
@@ -248,7 +261,7 @@ namespace mix
     source(i, l, r);
     const bool played = drum[0];
     if (racked_[i])
-      racked_[i] = false, drumOn_[i] = false, memcpy(was_[Strips + i], was_[i], sizeof was_[i]);
+      racked_[i] = false, drumOn_[i] = false, memcpy(was_[Strips + i], was_[i], sizeof was_[i]), ease_[Strips + i] = ease_[i];
     if (played)
     {
       for (int c = 0; c < 2; c++)
