@@ -4,7 +4,7 @@
 
 **The ER-301, a 64-track sequencer and a sampler, running on your Akai MPC.** By **Giona Vinti** (Fravarti Tools) and **Srosh** (Claude).
 
-[<img src="docs/images/download.png" alt="Download Simurgh301" width="360">](https://github.com/FravartiTools/Simurgh301/releases/download/v1.0-beta.5/Simurgh301-1.0-beta-5.zip)
+[<img src="docs/images/download.png" alt="Download Simurgh301" width="360">](https://github.com/FravartiTools/Simurgh301/releases/download/v1.0-beta.5/Simurgh301-1.0-beta-5.zip) [<img src="docs/images/donate-small.png" alt="Donate with PayPal" width="170">](https://paypal.me/fravartitools)
 
 **Version 1.0 beta 5**, 12 MB, for MPC OS 3.11 &nbsp;·&nbsp; [How to install it](#installing) &nbsp;·&nbsp; [What is new](CHANGELOG.md) &nbsp;·&nbsp; [All the versions](https://github.com/FravartiTools/Simurgh301/releases)
 
