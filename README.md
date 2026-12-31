@@ -4,9 +4,9 @@
 
 **The ER-301, a 64-track sequencer and a sampler, running on your Akai MPC.** By **Giona Vinti** (Fravarti Tools) and **Srosh** (Claude).
 
-[<img src="docs/images/download.png" alt="Download Simurgh301" width="360">](https://github.com/FravartiTools/Simurgh301/releases/download/v1.0-beta.5/Simurgh301-1.0-beta-5.zip) [<img src="docs/images/donate-small.png" alt="Donate with PayPal" width="170">](https://paypal.me/fravartitools)
+[<img src="docs/images/download.png" alt="Download Simurgh301" width="360">](https://github.com/FravartiTools/Simurgh301/releases/download/v1.0-beta.6/Simurgh301-1.0-beta-6.zip) [<img src="docs/images/donate-small.png" alt="Donate with PayPal" width="170">](https://paypal.me/fravartitools)
 
-**Version 1.0 beta 5**, 12 MB, for MPC OS 3.11 &nbsp;·&nbsp; [How to install it](#installing) &nbsp;·&nbsp; [What is new](CHANGELOG.md) &nbsp;·&nbsp; [All the versions](https://github.com/FravartiTools/Simurgh301/releases)
+**Version 1.0 beta 6**, 12 MB, for MPC OS 3.11 &nbsp;·&nbsp; [How to install it](#installing) &nbsp;·&nbsp; [What is new](CHANGELOG.md) &nbsp;·&nbsp; [All the versions](https://github.com/FravartiTools/Simurgh301/releases)
 
 ![The MAIN page](docs/images/main.png)
 
@@ -14,7 +14,7 @@ Simurgh301 is a free, standalone app for the Akai MPC. It starts from the **Laun
 [ER-301](https://github.com/odevices/er-301), in the [Stolmine fork](https://github.com/stolmine/er-301-stolmine), with a pad-based sequencer, a sampler,
 two synthesizers, a full mixer, MIDI and Ableton Link.
 
-It installs nothing in the machine and does not write to the internal Akai drive. While it runs, the MPC app is closed; when you exit, it comes back.
+It installs nothing in the machine and does not write to the internal Akai drives: they are read only for the whole app, ER-301 included. While it runs, the MPC app is closed; when you exit, it comes back.
 
 > **This is a beta.** Save your MPC project and turn your speakers down before the first start.
 
@@ -52,7 +52,7 @@ Do you have a One, or an X SE? Your report is worth a lot: see [BETA-TESTERS.txt
 
 ## Installing
 
-1. Download [**Simurgh301-1.0-beta-5.zip**](https://github.com/FravartiTools/Simurgh301/releases/download/v1.0-beta.5/Simurgh301-1.0-beta-5.zip) (not the green *Code* button: that is the source). The older ones are in [Releases](https://github.com/FravartiTools/Simurgh301/releases).
+1. Download [**Simurgh301-1.0-beta-6.zip**](https://github.com/FravartiTools/Simurgh301/releases/download/v1.0-beta.6/Simurgh301-1.0-beta-6.zip) (not the green *Code* button: that is the source). The older ones are in [Releases](https://github.com/FravartiTools/Simurgh301/releases).
 2. Unzip it and copy the whole `Simurgh301` folder into `Launchers`, on the USB stick, SD card or drive you use for your Launchers.
 3. Save your MPC project. Open the Launchers page on the MPC and tap **Simurgh301** once.
 
@@ -72,14 +72,15 @@ Simurgh301 is free, and always will be. If you like my work, you can support me 
 
 ## Something went wrong?
 
-Open an [issue](../../issues) and attach `simurgh301.log` (or `simurgh301-crash.log`) from the `Simurgh301` folder. The log lists the names of your
-drives, samples and MIDI devices, and issues are public: read it first, and remove what you prefer to keep private.
+Open an [issue](../../issues) and attach `simurgh301.log` (or `simurgh301-crash.log`) from the `Simurgh301` folder. The log lists the names of
+your projects, samples and MIDI devices, and issues are public: read it first, and remove what you prefer to keep private.
 
 ## Privacy
 
 Simurgh301 does not look for passwords, accounts or Wi-Fi settings, and sends nothing over the internet: no statistics, no update check. Only Ableton Link, when it is on, talks to the devices of your local network, about tempo, bar and start / stop.
 
-- The log stays on your drive until you send it. It contains no passwords, but it lists the names of your drives, samples and MIDI devices, sometimes of your computer too: read it before you attach it to an issue, because issues are public.
+- The log stays on your drive until you send it. It contains no passwords, and from beta 6 it leaves out the names of your drives and of the computers connected by network. It still lists projects, samples and MIDI devices: read it before you attach it to an issue, because issues are public.
+- The app sees the folder with the network settings of the machine as empty.
 - Launchers run with full rights on the machine, all of them, and so do the packages you install in the ER-301: use only those you trust. The whole source code is here for everyone to check.
 
 ## Building

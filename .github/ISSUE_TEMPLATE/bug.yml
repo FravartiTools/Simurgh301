@@ -25,4 +25,4 @@ body:
     id: log
     attributes:
       label: Log
-      description: Drag here simurgh301.log, or simurgh301-crash.log. It lists the names of your drives, samples and MIDI devices, and this page is public - read it first.
+      description: Drag here simurgh301.log, or simurgh301-crash.log. It lists the names of your projects, samples and MIDI devices, and this page is public - read it first.
