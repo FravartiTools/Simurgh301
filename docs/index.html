@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Simurgh301: the ER-301 on your Akai MPC</title>
+<meta name="description" content="A free app for the Akai MPC: the ER-301, a 64-track sequencer and a sampler, started from the Launchers page.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Simurgh301: the ER-301 on your Akai MPC">
+<meta property="og:description" content="The ER-301, a 64-track sequencer and a sampler, running on your Akai MPC. Free.">
+<meta property="og:url" content="https://fravartitools.github.io/Simurgh301/">
+<meta property="og:image" content="https://fravartitools.github.io/Simurgh301/images/banner.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#ff8a1c">
+<link rel="icon" href="images/icon.png">
+<link rel="preload" href="fonts/saira-condensed-latin-800-normal.woff2" as="font" type="font/woff2" crossorigin>
+<style>
+@font-face { font-family: "Saira Condensed"; font-weight: 800; font-display: swap; src: url(fonts/saira-condensed-latin-800-normal.woff2) format("woff2"); }
+@font-face { font-family: "Saira Condensed"; font-weight: 600; font-display: swap; src: url(fonts/saira-condensed-latin-600-normal.woff2) format("woff2"); }
+@font-face { font-family: "Saira Semi Condensed"; font-weight: 400; font-display: swap; src: url(fonts/saira-semi-condensed-latin-400-normal.woff2) format("woff2"); }
+@font-face { font-family: "Saira Semi Condensed"; font-weight: 600; font-display: swap; src: url(fonts/saira-semi-condensed-latin-600-normal.woff2) format("woff2"); }
+
+:root {
+  --orange: #ff8a1c; --ink: #141414; --bone: #d3cfc4; --putty: #9a978e; --steel: #35363c; --paper: #ece9e1;
+  --side: clamp(1.25rem, 4vw, 4.5rem);
+  --display: "Saira Condensed", "Arial Narrow", sans-serif;
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
+body { margin: 0; background: var(--bone); color: var(--ink); font: 400 1.125rem/1.55 "Saira Semi Condensed", "Arial Narrow", sans-serif; }
+img { display: block; max-width: 100%; height: auto; }
+a { color: inherit; text-decoration-thickness: 2px; text-underline-offset: .2em; }
+a:hover { text-decoration-color: var(--orange); }
+:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
+.dark :focus-visible { outline-color: var(--paper); }
+h1, h2, h3, p, ul, ol, dl, dd, table { margin: 0; }
+h2 { font: 800 clamp(2.5rem, 5vw, 4.25rem)/.95 var(--display); letter-spacing: -.01em; text-wrap: balance; }
+h3 { font: 600 1.6rem/1.15 var(--display); }
+
+/* The opening: the same split as the start picture of the app */
+.top { display: grid; grid-template-columns: minmax(0, 41fr) minmax(0, 59fr); min-height: min(100svh, 56rem); background: var(--orange); }
+.plate { display: flex; flex-direction: column; padding: clamp(1.5rem, 3.4vw, 3.5rem) var(--side); }
+.maker { font: 800 1.5rem/1 var(--display); }
+h1 { margin-top: auto; padding-top: 3rem; font: 800 clamp(4.5rem, 10.3vw, 11.5rem)/.82 var(--display); letter-spacing: -.015em; margin-left: -.04em; }
+.lead { margin-top: clamp(1.25rem, 2.4vw, 2.25rem); max-width: 26ch; font: 600 clamp(1.4rem, 1.9vw, 1.9rem)/1.2 var(--display); }
+.go { display: flex; flex-wrap: wrap; gap: .75rem; margin-top: clamp(1.5rem, 2.4vw, 2.25rem); }
+.button { display: inline-flex; align-items: center; min-height: 3.5rem; padding: .5rem 1.5rem; border: 3px solid var(--ink); font: 800 1.45rem/1.1 var(--display); text-decoration: none; }
+.main { background: var(--ink); color: var(--orange); }
+.main:hover { background: var(--paper); color: var(--ink); }
+.plain:hover { background: var(--ink); color: var(--orange); }
+.small { margin-top: 1rem; font-size: 1rem; line-height: 1.45; }
+.hero { width: 100%; height: 100%; object-fit: cover; object-position: 58% 30%; }
+
+section, footer { padding: clamp(4rem, 8vw, 7.5rem) var(--side); }
+.dark { background: var(--ink); color: var(--paper); }
+
+/* The pages of the app, chosen with the pads */
+.pages { display: grid; grid-template-columns: minmax(0, 1fr) clamp(19rem, 29vw, 27rem); gap: clamp(1.5rem, 3vw, 3rem); align-items: start; }
+.pages h2 { grid-column: 1 / -1; margin-bottom: .5rem; }
+.screen { border: clamp(8px, 1vw, 16px) solid var(--steel); background: #000; }
+.screen img { width: 100%; aspect-ratio: 8 / 5; }
+.pads { display: grid; grid-template-columns: repeat(4, 1fr); gap: .6rem; }
+.pad { aspect-ratio: 1; padding: .3rem; border: 0; border-radius: 7px; background: #55565e; color: var(--paper); font: 600 1.15rem/1 var(--display); cursor: pointer; touch-action: manipulation; }
+.pad:hover { background: #6b6c75; }
+.pad:active { background: #ffc68c; color: var(--ink); }
+.pad[aria-pressed=true] { background: var(--orange); color: var(--ink); }
+.about { min-height: 11.5rem; margin-top: 1.75rem; }
+.about p { margin-top: .5rem; max-width: 44ch; }
+
+/* What else is in there, which MPC, how to install */
+.two { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 2rem clamp(2rem, 6vw, 6rem); align-items: start; }
+.two + .two { margin-top: clamp(4rem, 8vw, 7rem); }
+.two > div > p:first-child { font-size: 1.3rem; line-height: 1.45; }
+.rest { display: grid; grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr)); gap: 1.6rem 2.5rem; margin-top: 2.25rem; }
+.rest dt { font: 600 1.45rem/1.2 var(--display); }
+table { width: 100%; border-collapse: collapse; }
+th, td { padding: .85rem 1rem .85rem 0; border-top: 2px solid var(--ink); text-align: left; vertical-align: baseline; }
+tr:last-child > * { border-bottom: 2px solid var(--ink); }
+th { width: 38%; font: 600 1.45rem/1.2 var(--display); }
+.steps { padding: 0; list-style: none; counter-reset: s; }
+.steps li { position: relative; padding: 0 0 1.75rem 4.25rem; counter-increment: s; }
+.steps li::before { content: counter(s); position: absolute; left: 0; top: 0; width: 2.75rem; height: 2.75rem; background: var(--ink); color: var(--orange); font: 800 1.7rem/2.75rem var(--display); text-align: center; }
+.steps p { max-width: 58ch; }
+.after p { margin-top: 1rem; max-width: 62ch; }
+
+.myth { background: var(--putty); padding: 0; }
+.myth img { width: 100%; }
+.myth div { padding: clamp(2.5rem, 4vw, 4rem) var(--side) clamp(3.5rem, 6vw, 6rem); display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 1.5rem clamp(2rem, 6vw, 6rem); }
+.myth p + p { margin-top: 1rem; }
+.myth p { max-width: 60ch; }
+
+.support { background: var(--orange); }
+.support p { font-size: 1.3rem; line-height: 1.45; max-width: 44ch; }
+.support .button { margin-top: 1.75rem; }
+
+.dark .two p + p { margin-top: 1rem; }
+.names { display: flex; flex-wrap: wrap; gap: .2rem 2rem; padding: 0; margin: 0 0 1.75rem; list-style: none; font: 600 clamp(1.7rem, 2.6vw, 2.3rem)/1.25 var(--display); }
+footer { padding-top: 0; font-size: 1rem; }
+footer ul { display: flex; flex-wrap: wrap; gap: .5rem 2rem; padding: 1.75rem 0 1.25rem; border-top: 2px solid var(--steel); list-style: none; font: 600 1.25rem/1.3 var(--display); }
+footer p { max-width: 80ch; color: #b9b6ad; }
+
+@media (max-width: 60rem) {
+  .pages, .two, .myth div { grid-template-columns: minmax(0, 1fr); }
+  .pads { grid-template-columns: repeat(4, minmax(0, 6.5rem)); }
+  .about { min-height: 9.5rem; }
+}
+@media (max-width: 48rem) {
+  .top { grid-template-columns: minmax(0, 1fr); min-height: 0; }
+  .hero { grid-row: 1; aspect-ratio: 5 / 4; height: auto; }
+  h1 { padding-top: 2rem; font-size: 27vw; }
+  .go .button { flex: 1 1 auto; justify-content: center; }
+  th { width: 42%; }
+}
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="plate">
+    <p class="maker">Fravarti Tools</p>
+    <h1>SIMURGH<br>301</h1>
+    <p class="lead">The ER-301, a 64-track sequencer and a sampler, running on your Akai MPC.</p>
+    <div class="go">
+      <a class="button main" id="download" href="https://github.com/FravartiTools/Simurgh301/releases/download/v1.0-beta.6/Simurgh301-1.0-beta-6.zip">Download, free</a>
+      <a class="button plain" href="https://paypal.me/fravartitools">Donate</a>
+    </div>
+    <p class="small">Version <span id="version">1.0 beta 6</span>, for MPC OS 3.11. <a href="#install">How to install it</a></p>
+  </div>
+  <img class="hero" src="images/hero.jpg" width="1139" height="960" alt="The Simurgh: a bird-headed mecha with a grid of sixteen pads on its shoulder">
+</header>
+
+<main>
+<section class="pages dark" aria-labelledby="pages">
+  <h2 id="pages">Hit a pad, see the page</h2>
+  <div class="screen"><img id="shot" src="images/main.png" width="1280" height="800" alt="The MAIN page of Simurgh301"></div>
+  <div>
+    <div class="pads" id="pads">
+      <button class="pad" type="button" aria-pressed="true" data-shot="main" data-title="Main" data-text="64 tracks in one sequence: drum kits, keygroups, synthesizers, audio, MIDI and the ER-301. Chain the sequences into songs.">Main</button>
+      <button class="pad" type="button" aria-pressed="false" data-shot="grid" data-title="Grid" data-text="Play the notes on the pads or draw them here. Swing, probability, ratchets, arpeggiators, scales, step recording and automation.">Grid</button>
+      <button class="pad" type="button" aria-pressed="false" data-shot="er301" data-title="ER-301" data-text="The whole modular: chains, units, presets and scopes, with your own packages. The sequencer and the pads play it.">ER-301</button>
+      <button class="pad" type="button" aria-pressed="false" data-shot="trim" data-title="Trim and chop" data-text="Cut a sample by hand, by transients or while it plays. 32 drum programs of 64 pads, 16 keygroups, 4 layers on every pad.">Trim</button>
+      <button class="pad" type="button" aria-pressed="false" data-shot="mixer" data-title="Mixer" data-text="64 channels, 4 sends and 4 submixes, with four effects at every point.">Mixer</button>
+      <button class="pad" type="button" aria-pressed="false" data-shot="eq" data-title="Effects" data-text="An EQ that shows the spectrum, a compressor with sidechain, reverb, tape echo, granulator, scope and more.">Effects</button>
+      <button class="pad" type="button" aria-pressed="false" data-shot="bezier" data-title="BEZIER" data-text="A synthesizer with four operators, built on Bezier waves. 16 voices.">Bezier</button>
+      <button class="pad" type="button" aria-pressed="false" data-shot="fogg" data-title="FOGG" data-text="A granular synthesizer: 8 notes, 128 grains, and your own samples as the source.">Fogg</button>
+    </div>
+    <div class="about" aria-live="polite">
+      <h3 id="title">Main</h3>
+      <p id="text">64 tracks in one sequence: drum kits, keygroups, synthesizers, audio, MIDI and the ER-301. Chain the sequences into songs.</p>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="two">
+    <h2>It leaves your MPC as it was</h2>
+    <div>
+      <p>Simurgh301 starts from the Launchers page of MPC OS. While it runs the MPC app is closed; when you exit, it comes back. It installs nothing in the machine, and the internal Akai drives are read only.</p>
+      <dl class="rest">
+        <div><dt>Sampling</dt><dd>Record the inputs, resample any point of the mixer, or let it sample your synths note by note.</dd></div>
+        <div><dt>Audio tracks</dt><dd>Recorded and played straight from the drive.</dd></div>
+        <div><dt>MIDI</dt><dd>DIN, USB and network, clock in and out, MPE, and MIDI learn for your controllers.</dd></div>
+        <div><dt>CV</dt><dd>CV tracks for your modular, on the models with CV outputs.</dd></div>
+        <div><dt>Ableton Link</dt><dd>Tempo, bar, start and stop, together with your other devices.</dd></div>
+        <div><dt>Privacy</dt><dd>It does not look for passwords or accounts, and sends nothing over the internet.</dd></div>
+      </dl>
+    </div>
+  </div>
+
+  <div class="two">
+    <h2>Which MPC</h2>
+    <div>
+      <table>
+        <tr><th scope="row">MPC Live (mk1)</th><td>Tested: it is developed on this one</td></tr>
+        <tr><th scope="row">MPC Live II</th><td>Runs, tried by a tester</td></tr>
+        <tr><th scope="row">MPC X</th><td>Runs, tried by a tester</td></tr>
+        <tr><th scope="row">MPC X SE, One, One+</th><td>Should run, never tried on the real machine. <a href="https://github.com/FravartiTools/Simurgh301/issues">Tell us how it goes</a></td></tr>
+        <tr><th scope="row">Force, Key 37, Key 61, Live III, XL, One Gen 2</th><td>Not supported: it does not start</td></tr>
+      </table>
+    </div>
+  </div>
+
+  <div class="two" id="install">
+    <h2>Install it in three steps</h2>
+    <div>
+      <ol class="steps">
+        <li><h3>Download and unzip</h3><p>You need MPC OS 3.11 with the Launchers page switched on.</p></li>
+        <li><h3>Copy the folder</h3><p>Put the whole Simurgh301 folder into Launchers, on your USB stick, SD card or drive.</p></li>
+        <li><h3>Tap Simurgh301 once</h3><p>Save your MPC project first, then open the Launchers page on the MPC. To exit, hold the red X for one second.</p></li>
+      </ol>
+      <div class="after">
+        <p><strong>This is a beta.</strong> Turn your speakers down before the first start.</p>
+        <p><strong>To update</strong>, replace everything except the home folder: your projects, sounds and settings are in there.</p>
+        <p>The full <a href="https://github.com/FravartiTools/Simurgh301/blob/main/README.txt">manual</a> is also in the download.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="myth">
+  <img src="images/mecha.jpg" width="2000" height="1333" loading="lazy" alt="The Simurgh301 mecha, piece by piece: 16-pad pod, fader binders, knob thrusters, jack lance, patch cables, peacock tail">
+  <div>
+    <h2>The bird that has seen everything</h2>
+    <div style="padding:0;display:block">
+      <p>In Persian myth the Simurgh heals with its feathers. Ours carries a 16-pad grid on its shoulder, a mixer channel on every blade of its wings, and a jack for a lance.</p>
+      <p>Make your own version of it, and use it as your start picture. The artwork is by Giona Vinti, under <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/">CC BY-NC-SA 4.0</a>.</p>
+    </div>
+  </div>
+</section>
+
+<section class="support">
+  <div class="two">
+    <h2>Free, and always will be</h2>
+    <div>
+      <p>If you like my work, you can support me with a donation. It is never required, and nothing is locked without it.</p>
+      <a class="button main" href="https://paypal.me/fravartitools">Donate with PayPal</a>
+    </div>
+  </div>
+</section>
+</main>
+
+<section class="dark">
+  <div class="two">
+    <h2>Thank you</h2>
+    <div>
+      <ul class="names">
+        <li><a href="https://www.instagram.com/beatsonvan">Valley B</a></li>
+        <li><a href="https://www.instagram.com/richarddevine/">Richard Devine</a></li>
+        <li><a href="https://www.instagram.com/petecannon/">Pete Cannon</a></li>
+        <li><a href="https://rexistenz.bandcamp.com/">Opser</a></li>
+      </ul>
+      <p>They put a very young program on their own MPCs, and wrote back with patience.</p>
+      <p>Nothing here would exist without Brian Clarkson of <a href="https://github.com/odevices/er-301">Orthogonal Devices</a>, who made the ER-301 and gave its firmware to everyone, and <a href="https://github.com/stolmine/er-301-stolmine">stolmine</a>, who made the version Simurgh301 is built on. <a href="https://github.com/FravartiTools/Simurgh301#thank-you">All the thanks</a></p>
+      <p>Simurgh301 is by Giona Vinti (Fravarti Tools), with Srosh, the name he gave to <a href="https://claude.ai">Claude</a>, who wrote the code.</p>
+    </div>
+  </div>
+</section>
+
+<footer class="dark">
+  <ul>
+    <li><a href="https://github.com/FravartiTools/Simurgh301">Source code</a></li>
+    <li><a href="https://github.com/FravartiTools/Simurgh301/blob/main/CHANGELOG.md">What is new</a></li>
+    <li><a href="https://github.com/FravartiTools/Simurgh301/releases">All the versions</a></li>
+    <li><a href="https://github.com/FravartiTools/Simurgh301/issues">Report a problem</a></li>
+    <li><a href="https://github.com/FravartiTools/Simurgh301#privacy">Privacy</a></li>
+  </ul>
+  <p>Free software under the GNU GPL, version 2 or later, with no warranty of any kind. Not made, approved or endorsed by Akai Professional, inMusic, Ableton, Orthogonal Devices or Anthropic; their names are trademarks of their owners.</p>
+</footer>
+
+<script>
+(function () {
+  var pads = document.querySelectorAll('.pad'), shot = document.getElementById('shot');
+  pads.forEach(function (p) {
+    p.addEventListener('click', function () {
+      pads.forEach(function (q) { q.setAttribute('aria-pressed', q === p); });
+      shot.src = 'images/' + p.dataset.shot + '.png';
+      shot.alt = 'The ' + p.dataset.title + ' page of Simurgh301';
+      document.getElementById('title').textContent = p.dataset.title;
+      document.getElementById('text').textContent = p.dataset.text;
+    });
+  });
+  window.addEventListener('load', function () { pads.forEach(function (p) { new Image().src = 'images/' + p.dataset.shot + '.png'; }); });
+  // The newest version, asked to GitHub. If there is no answer, the link written above stays
+  if (window.fetch) fetch('https://api.github.com/repos/FravartiTools/Simurgh301/releases/latest').then(function (r) { return r.ok ? r.json() : null; }).then(function (r) {
+    var a = r && r.assets.filter(function (f) { return /^Simurgh301-\d.*\.zip$/.test(f.name); })[0];
+    if (!a) return;
+    document.getElementById('download').href = a.browser_download_url;
+    document.getElementById('version').textContent = r.name.replace(/^Simurgh301\s*/, '');
+  }).catch(function () {});
+})();
+</script>
+</body>
+</html>
