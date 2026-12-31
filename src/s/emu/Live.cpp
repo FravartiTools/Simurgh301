@@ -515,7 +515,7 @@ namespace emu
       labels();
     for (int i = 0; i < 16; i++)
       ledPad[i] = 0xFFFFFFFF;
-    memset(ledButton, -1, sizeof(ledButton));
+    buttons.forget(), starting = true;
   }
 
   // Thread del pannello: i pad arrivano al motore senza aspettare il disegno
@@ -727,7 +727,12 @@ namespace emu
   void Live::lights()
   {
     seq::Groove *g = od::GrooveTask::current();
-    if (!g || (state != 1 && state != 2) || queue.size() > 200)
+    if (starting && queue.empty())                   // prima l'avvio del pannello, tutto; poi le luci
+    {
+      starting = false;
+      SAY("panel: started, now the lights");
+    }
+    if (!g || (state != 1 && state != 2) || queue.size() > 200 || starting)
       return;
     seq::GrooveState &s = ledState;
     g->state(s);
@@ -760,9 +765,10 @@ namespace emu
       }
       else
         c = screen.page() == SeqScreen::Trim ? screen.padLight(i) : now - ledFlash[i] < 80 ? 0x7F3800 : seq::isDrum(s.program) ? (s.bank * 16 + i == s.padSelected ? 0x402000 : screen.padFull >> i & 1 ? 0x241000 : 0x080808) : s.hasNotes >> i & 1 ? 0x241000 : 0x080808;
-      if (c != ledPad[i])
+      if (c != ledPad[i] || (i == padTurn && now - padAgain >= 250))
         ledPad[i] = c, pad(i, c >> 16, c >> 8 & 127, c & 127);
     }
+    if (now - padAgain >= 250) padAgain = now, padTurn = (padTurn + 1) & 15;      // anche i pad si ripetono, uno alla volta
     int pg = screen.page();
     const int want[][2] = {{0x49, s.rec == 1 ? 3 : 1}, {0x50, s.rec == 2 ? 3 : 1}, {0x51, s.playing ? 1 : 3}, {0x52, s.playing ? 3 : (s.counting || s.waiting) && blink ? 3 : 1}, {0x53, 1},
                            {0x23, s.bank == 0 ? 3 : 1}, {0x24, s.bank == 1 ? 3 : 1}, {0x25, s.bank == 2 ? 3 : 1}, {0x26, s.bank == 3 ? 3 : 1}, {0x09, s.erase ? 3 : 1}, {0x31, shiftHeld ? 3 : 1},
@@ -770,21 +776,26 @@ namespace emu
                            {0x43, s.undo ? 3 : 1}, {0x7A, 1}, {0x34, pg == SeqScreen::Main ? 3 : 1}, {0x7B, pg == SeqScreen::Menu || pg == SeqScreen::Er301 ? 3 : 1}};
     // La X ha quasi tutti i tasti senza mezzo tono: li' "disponibile" = spento
     static const uint8_t dimmed[] = {0x4E, 0x7B, 0x32, 0x29, 0x7D, 0x7E, 0x7F, 0x4A, 0x4B, 0x4C, 0x4D};
+    auto send = [&](int n, int v) { cc(n, v); };
+    buttons.begin();
     auto light = [&](int n, int v) {
       if (v == 1 && !Model::here().dim && std::find(std::begin(dimmed), std::end(dimmed), n) == std::end(dimmed)) v = 0;
-      if (ledButton[n] != v)
-        ledButton[n] = v, cc(n, v);
+      buttons.set(n, v, send);
     };
     for (auto &w : want)
       light(w[0], w[1]);
     if (Model::here().original)
+    {
+      buttons.repeat(now, send);
       return;
+    }
     const bool live2 = Model::here().id == 0x47, one = Model::here().id == 0x46 || Model::here().id == 0x56;
     const int pages[][2] = {{0x02, SeqScreen::Prog}, {0x03, SeqScreen::Mix}, {0x74, SeqScreen::Mix}, {0x05, SeqScreen::Grid}, {0x06, SeqScreen::Trim}, {0x08, SeqScreen::Song}, {0x2A, SeqScreen::Seqs}, {0x2B, SeqScreen::Mute},
                             {0x32, SeqScreen::Files}, {0x7D, live2 ? SeqScreen::Tc : SeqScreen::Rec}, {one ? 0x0C : 0x7D, one || live2 ? SeqScreen::Tc : SeqScreen::Rec}, {live2 ? 0x4C : 0x2B, SeqScreen::Mute}};
     for (auto &p : pages)
       light(p[0], pg == p[1] ? 3 : 1);
     light(0x4B, s.automation == seq::Groove::AutoWrite ? 3 : 1);
+    buttons.repeat(now, send);
   }
 
   // MPC X: "Q1".."Q4" sugli schermi delle manopole, al posto di cio' che ci aveva lasciato l'app MPC (sysex 0x0B dell'SDK di Akai)

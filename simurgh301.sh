@@ -5,7 +5,7 @@
 D="${AZ0X_SCRIPT_SRCDIR:-$(cd "$(dirname "$0")" && pwd)}"
 R=/tmp/er301
 LOCK=/tmp/er301.lock
-VERSION="1.0 beta 5"
+VERSION="1.0 beta 6"
 MODEL="$(tr -d '\0' </sys/firmware/devicetree/base/inmusic,product-code 2>/dev/null)"
 
 if ! mkdir "$LOCK" 2>/dev/null; then
@@ -19,7 +19,26 @@ rm -rf "$R"; mkdir -p "$R"
 exec >"$R/log" 2>&1
 echo "Simurgh301 $VERSION launcher, $(date), model $MODEL, kernel $(uname -r) $(uname -m)"
 
-leave() { cd /; cp "$R/log" "$D/simurgh301.log"; sync; rm -rf "$LOCK" "$R"; exit "$1"; }
+# The log may be sent to us or posted in public: no names of drives, and no names of computers and phones connected by network.
+# They become "drive 1", "drive 2"... The internal Akai drives have the same name on every machine and stay.
+hide_names() {
+    for f in /media/*; do
+        n="${f##*/}"
+        case "$n" in az0*-internal* | acvs* | '*') continue ;; esac
+        grep -qxF -- "$n" "$R/drives" 2>/dev/null || printf '%s\n' "$n" >>"$R/drives"
+    done
+    [ -f "$R/drives" ] || : >"$R/drives"
+    # The longest names first: one can be the beginning of another. In /proc/mounts a space is \040
+    I=0
+    while IFS= read -r n; do
+        I=$((I + 1)); e="$(printf '%s' "$n" | sed 's/[][\\.*^$|(){}+?]/\\&/g')"
+        printf '%s s|/media/%s|/media/drive %s|g\n' "${#n}" "$e" "$I" "${#n}" "$(printf '%s' "$e" | sed 's/ /\\\\040/g')" "$I"
+    done <"$R/drives" | sort -rn | cut -d' ' -f2- >"$R/names.sed"
+    echo 's/(midi: )"[^"]*"( net:)/\1"NETWORK"\2/' >>"$R/names.sed"
+}
+save_log() { hide_names; sed -E -f "$R/names.sed" "$R/log" >"$D/simurgh301.log" 2>/dev/null || cp "$R/log" "$D/simurgh301.log"; }
+
+leave() { cd /; save_log; sync; rm -rf "$LOCK" "$R"; exit "$1"; }
 
 # Live, Live II, X, X SE, One, One+
 case "$MODEL" in
@@ -128,7 +147,7 @@ restore() {
     # The MPC app first, then the cleaning up: no reason to keep it waiting
     systemctl --no-block start acvs.service
     cd /
-    cp "$R/log" "$D/simurgh301.log"
+    save_log
     exec >/dev/null 2>&1
     sync
     rm -rf "$LOCK" "$R"
@@ -162,8 +181,8 @@ ln -s "$D/home/front" "$R/front"
 cat /proc/asound/cards
 for f in /proc/asound/card*/stream*; do echo "== $f"; cat "$f"; done 2>/dev/null
 free
-echo "drives:"; grep -E " /(media|mnt|sdcard|data)" /proc/mounts; ls -l /media
-echo "network MIDI: $(systemctl is-active az01-network-midi.service 2>/dev/null)"; grep -E '^Client|^ +Port' /proc/asound/seq/clients 2>/dev/null
+echo "drives:"; grep -E " /(media|mnt|sdcard|data)" /proc/mounts
+echo "network MIDI: $(systemctl is-active az01-network-midi.service 2>/dev/null)"; awk '/^Client +[0-9]/ { net = /User/ && !/JUCE/; if (net) sub(/"[^"]*"/, "\"...\"") } /^ +Port/ && net { sub(/"[^"]*"/, "\"...\"") } /^Client +[0-9]|^ +Port/' /proc/asound/seq/clients 2>/dev/null
 echo "ready, $(date)"
 
 export HOME="$R" ER301_VERSION="$VERSION" ER301_ART="$D/art" ER301_SPLASH="$R"
@@ -173,7 +192,8 @@ export ER301_PCM=$CARD ER301_MODEL=$MODEL
 export ALSA_CONFIG_DIR="$R/share/alsa" ALSA_CONFIG_PATH="$R/share/alsa/alsa.conf"
 cd "$R/app"
 echo 0 >"$R/alive"
-"$R/lib/ld-linux-armhf.so.3" --library-path "$R/lib" "$R/app/er301" -c "$R/emu.config" &
+# --guard: the internal Akai drives are read only for the app, and the settings of the machine are hidden from it
+"$R/boot" --guard "$D" "$R/lib/ld-linux-armhf.so.3" --library-path "$R/lib" "$R/app/er301" -c "$R/emu.config" &
 APP=$!
 
 # Watchdog, in parallel: if the program shows no sign of life for 20 seconds it is closed.
@@ -191,7 +211,7 @@ watch() {
             TICK=0
             : >"$R/writing"
             N="$(wc -c <"$R/log")"
-            if [ "$N" != "$LOGGED" ]; then LOGGED="$N"; cp "$R/log" "$D/simurgh301.log"; sync; fi
+            if [ "$N" != "$LOGGED" ]; then LOGGED="$N"; save_log; sync; fi
             # Packages are saved once the list has been still for one round: writing to the drive
             # while another one is being installed freezes the screen for several seconds.
             DB="$(cat "$R"/rear/v*/meta/packages.db 2>/dev/null)"

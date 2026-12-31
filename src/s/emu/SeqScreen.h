@@ -132,7 +132,7 @@ namespace emu
     std::string libAt; bool fresh = true; smp::Kit::Card &libCard(Saved &q);
     void placeBar(const std::string &at, const std::string &home);
     void goTo(std::string path);
-    bool canWrite(const std::string &dir);
+    bool isAkai(const std::string &dir) const, canWrite(const std::string &dir);
     std::string libDir; std::vector<Saved> library; int libPick = 0, libFirst = 0; bool libCopy = true; int libSeen = 0;
     void libRefresh();
     void libSave(const std::string &name);

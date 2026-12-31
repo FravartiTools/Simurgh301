@@ -1,6 +1,7 @@
 // Hardware MPC (gen 1) per l'emulatore ER-301: schermo DRM, touch evdev, pannello ALSA rawmidi.
 // Attivo solo con ER301_LIVE=1. Parla con il kernel tramite interfacce standard.
 #pragma once
+#include "Lights.h"
 #include <SDL2/SDL.h>
 #include <cstdint>
 #include <vector>
@@ -80,7 +81,10 @@ namespace emu
     seq::GrooveState ledState;
     bool undoWithShift = false;
     uint32_t ledPad[16], ledHits[16] = {0}, ledFlash[16] = {0}, lastLights = 0, lastSave = 0;
-    int ledButton[128];
+    Lights buttons;
+    bool starting = false;                           // la sequenza di avvio del pannello non e' ancora uscita tutta
+    uint32_t padAgain = 0;
+    int padTurn = 0;
     std::string padsFile, themeFile, mixerFile, midiFile, midiSetup;
     MidiPorts midiPorts;
     uint32_t exitAt = 0;

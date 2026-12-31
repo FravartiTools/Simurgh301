@@ -3,6 +3,7 @@
 #include "../src/s/emu/LiveScreen.h"
 #include "../src/s/emu/Model.h"
 #include "../src/s/libs/lodepng/lodepng.h"
+#include "guard.h"
 #include <stdlib.h>
 #include <string>
 #include <sys/stat.h>
@@ -71,6 +72,13 @@ int main(int argc, char **argv)
 {
   if (argc < 3)
     return 2;
+  if (!strcmp(argv[1], "--guard"))
+  {
+    Guard::lock(argv[2]);                            // anche se non riesce si parte: l'app da sola su quei dischi non scrive
+    fflush(stdout);
+    if (argc > 3) execv(argv[3], argv + 3);
+    return 127;
+  }
   flip = emu::Model::rotation("ER301_LIVE_ROTATION") == 90;
   // L'app MPC puo' impiegare un momento a lasciare lo schermo
   for (int i = 0; i < 15 && !scr.pixels; i++)

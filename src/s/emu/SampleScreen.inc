@@ -1678,9 +1678,11 @@
     button(268, 62, 64, 52, "UP", SPlaceUp, at == mediaRoot ? Panel : Panel2);
     fill(338, 62, 294, 52, Panel);
     std::string where = at == home ? "home/front/" + at.substr(at.rfind('/') + 1) : at == mediaRoot ? "ALL THE DISKS" : at.compare(0, mediaRoot.size() + 1, mediaRoot + "/") ? at : at.substr(mediaRoot.size() + 1);
+    const bool akai = at != home && isAkai(at);
     while (where.size() > 28 && where.find('/') != std::string::npos)
       where = where.substr(where.find('/') + 1);
-    label(348, 78, 17, Text, where.c_str(), 0, 276);
+    label(348, akai ? 70 : 78, 17, Text, where.c_str(), 0, 276);
+    if (akai) label(348, 93, 14, Amber, "AKAI INTERNAL: READ ONLY");
   }
   void SeqScreen::goTo(std::string path)
   {
@@ -1702,14 +1704,20 @@
     focus = FProj;
   }
   // I dischi interni della MPC sono di Akai: da li' si legge soltanto
+  // I dischi interni di Akai: si leggono e basta (boot/guard.h lo fa rispettare a tutto il programma, ER-301 compreso)
+  bool SeqScreen::isAkai(const std::string &dir) const
+  {
+    if (dir.compare(0, mediaRoot.size() + 1, mediaRoot + "/")) return false;
+    const std::string disk = dir.substr(mediaRoot.size() + 1, dir.find('/', mediaRoot.size() + 1) - mediaRoot.size() - 1);
+    return !disk.compare(0, 4, "acvs") || (!disk.compare(0, 3, "az0") && disk.find("-internal") != std::string::npos);
+  }
   bool SeqScreen::canWrite(const std::string &dir)
   {
     const std::string mine = libDir.substr(0, libDir.rfind('/'));   // la cartella del programma, ovunque sia
     if (dir == mine || !dir.compare(0, mine.size() + 1, mine + "/"))
       return true;
     if (dir == mediaRoot || dir.compare(0, mediaRoot.size() + 1, mediaRoot + "/")) { say("OPEN A DISK FIRST"); return false; }
-    const std::string disk = dir.substr(mediaRoot.size() + 1);
-    if (!disk.compare(0, 13, "az01-internal") || !disk.compare(0, 4, "acvs")) { say("NOT ON THE AKAI INTERNAL DISK"); return false; }
+    if (isAkai(dir)) { say("THE AKAI INTERNAL DISK IS READ ONLY"); return false; }
     if (access(dir.c_str(), W_OK)) { say("THIS DISK CANNOT BE WRITTEN"); return false; }
     return true;
   }
@@ -2274,7 +2282,9 @@
     std::string where = showSamples ? "SAMPLES IN MEMORY" : folder == mediaRoot ? "ALL THE DISKS" : folder.substr(mediaRoot.size() + 1);
     while (where.size() > 36 && where.find('/') != std::string::npos)
       where = where.substr(where.find('/') + 1);
-    label(wx + 12, 77, 18, Text, where.c_str(), 0, 352);
+    const bool akai = !showSamples && isAkai(folder);
+    label(wx + 12, akai ? 69 : 77, 18, Text, where.c_str(), 0, 352);
+    if (akai) label(wx + 12, 93, 14, Amber, "AKAI INTERNAL: READ ONLY");
     fill(16, 122, 760, N * H + 4, Well);
     if (!n)
       label(396, 380, 20, Dim, showSamples ? "NO SAMPLES YET: LOAD THEM FROM THE DISKS, OR RECORD" : "NO FOLDERS OR AUDIO FILES HERE", 1);

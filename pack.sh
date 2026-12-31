@@ -22,7 +22,7 @@ cp boot/boot launcher.json simurgh301.sh BETA-TESTERS.txt README.txt LICENSE.md 
 # Complete source: the very files the program is built from, minus what only the real module needs
 S=Simurgh301-source; X=$(mktemp -d); mkdir -p $X/$S/src/s $X/$S/boot $X/$S/seqcore
 tar c -C src/s --exclude=./.git --exclude=./.claude --exclude=./release --exclude=./core --exclude=./arch/am335x --exclude=./arch/darwin --exclude=./libs/ne10 --exclude=./{pbl,sbl,app,docker,docs,planning,tutorial,tools,tests,testing-assets} --exclude=./mods/{multiout,teletype,txo} . | tar x -C $X/$S/src/s
-tar c -C seqcore --exclude=scale_test.cpp tests | tar x -C $X/$S/seqcore; cp boot/boot.cpp $X/$S/boot/; cp -r share licenses art $X/$S/
+tar c -C seqcore --exclude=scale_test.cpp tests | tar x -C $X/$S/seqcore; cp boot/boot.cpp boot/guard.h $X/$S/boot/; cp -r share licenses art $X/$S/
 cp build_live.sh build_libs.sh build_pkg.sh pack.sh tests.sh er301-version.txt launcher.json simurgh301.sh BETA-TESTERS.txt README.txt LICENSE.md BUILDING.md $X/$S/
 if [ -d src/s/.git ]; then git -C src/s rev-parse HEAD > $X/$S/upstream-commit.txt; (cd src/s; git diff --diff-filter=M) > $X/$S/changes.patch; else cp upstream-commit.txt changes.patch $X/$S/; fi
 mkdir -p OUT/Simurgh301/source; tar czf OUT/Simurgh301/source/$S.tar.gz --owner=0 --group=0 -C $X $S; rm -rf $X

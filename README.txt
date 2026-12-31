@@ -1,10 +1,10 @@
-Simurgh301 (Fravarti Tools) - ER-301, sequencer and sampler on the Akai MPC - version 1.0 beta 5
+Simurgh301 (Fravarti Tools) - ER-301, sequencer and sampler on the Akai MPC - version 1.0 beta 6
 ========================================================================================
 
 WHAT IT IS
 A standalone app for the Akai MPC Live, Live II, X and One. It brings together the modular architecture of the ER-301 (Stolmine fork), a 64-track
 sequencer and a sampler in the MPC style, a mixer with effects, MIDI and Ableton Link. While it runs, the MPC app is closed; when you
-exit, the MPC app comes back. It installs nothing in the machine and never writes to the internal Akai drive.
+exit, the MPC app comes back. It installs nothing in the machine and never writes to the internal Akai drives.
 
 WHAT YOU NEED
   An MPC with MPC OS 3.11 and the Launchers page. Tested: MPC Live mk1, and by testers MPC Live II and MPC X. Never tried on the real machine yet:
@@ -17,6 +17,15 @@ INSTALLING IT FOR THE FIRST TIME
   3. On the MPC open the Launchers page and tap Simurgh301, once. The screen changes almost at once and shows a loading bar.
   The first time you find an empty project. The "home" folder, with your projects, settings and recordings, is created by itself inside
   Simurgh301. Take a backup of that folder now and then.
+
+PRIVACY
+  Simurgh301 does not look for passwords, accounts or Wi-Fi settings, and sends nothing over the internet: no statistics, no update check.
+  Only Ableton Link, when it is on, talks to the devices of your local network, about tempo, bar and start / stop.
+  The app sees the folder with the network settings of the machine as empty.
+  The log stays on your drive until you send it. The names of your drives and of the computers connected by network are left out; the names
+  of samples, folders and USB MIDI devices are in it: read it before you post it.
+  Launchers run with full rights on the machine, like any other Launcher, and so do the packages you install in the ER-301: use only
+  those you trust. The source code is there for everyone to check.
 
 UPDATING
   Replace every file in Simurgh301 except the "home" folder: everything of yours is in there.
@@ -365,7 +374,9 @@ SAVING A PROGRAM (PROGRAM > SAVE / LOAD)
 BROWSING THE DRIVES (SAVE / LOAD and PROJECT)
   At the top left: PROGRAMS (or PROJECTS) goes back to the starting folder, DISKS shows all drives, UP goes up. Open a
   folder by tapping it twice, with OPEN FOLDER or by pressing the jog. SAVE and SAVE AS save into the folder you see.
-  The internal Akai drive (az01-internal) is read only: the program never writes there.
+  The internal Akai drives (acvs-content, az01-internal, az01-internal-sd) are read only for the whole app, ER-301 and its packages included:
+  you can load sounds from there, never save, rename or delete. All your other drives can be read and written. If you installed Simurgh301
+  on an internal drive, its own folder can still be written, because your projects are there.
 
 PROGRAMS FROM OTHER MACHINES (SAVE / LOAD > DISKS)
   They load like ours, with LOAD AS NEW or REPLACE. The samples must be in the same folder as the program.
