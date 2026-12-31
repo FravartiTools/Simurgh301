@@ -75,6 +75,13 @@ Simurgh301 is free, and always will be. If you like my work, you can support me 
 Open an [issue](../../issues) and attach `simurgh301.log` (or `simurgh301-crash.log`) from the `Simurgh301` folder. The log lists the names of your
 drives, samples and MIDI devices, and issues are public: read it first, and remove what you prefer to keep private.
 
+## Privacy
+
+Simurgh301 does not look for passwords, accounts or Wi-Fi settings, and sends nothing over the internet: no statistics, no update check. Only Ableton Link, when it is on, talks to the devices of your local network, about tempo, bar and start / stop.
+
+- The log stays on your drive until you send it. It contains no passwords, but it lists the names of your drives, samples and MIDI devices, sometimes of your computer too: read it before you attach it to an issue, because issues are public.
+- Launchers run with full rights on the machine, all of them, and so do the packages you install in the ER-301: use only those you trust. The whole source code is here for everyone to check.
+
 ## Building
 
 See [BUILDING.md](BUILDING.md). The comments in the Simurgh301 code are in Italian.
