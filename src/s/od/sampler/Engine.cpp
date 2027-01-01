@@ -646,7 +646,8 @@ namespace smp
           target[0] = g * std::min(1.0f, 1.41421356f * cosf((pan + 1) * 0.78539816f)), target[1] = g * std::min(1.0f, 1.41421356f * sinf((pan + 1) * 0.78539816f));
         if (dirty || p.lfoPitch || moving || p.pitchEnv)
         {
-          const float semis = v.a.tune + (v.note >= 0 ? v.key - p.root + bent : 0) + p.lfoPitch * fabsf(p.lfoPitch) * 12 * w + p.pitchEnv * (1 - p.velPitch + p.velPitch * v.vel) * v.penv.v;
+          const float now = bpm_.load(std::memory_order_relaxed);
+          const float semis = v.a.tune + (v.a.beat > 0 && now > 0 ? 12 * log2f(now / v.a.beat) : 0) + (v.note >= 0 ? v.key - p.root + bent : 0) + p.lfoPitch * fabsf(p.lfoPitch) * 12 * w + p.pitchEnv * (1 - p.velPitch + p.velPitch * v.vel) * v.penv.v;
           const double r = semis ? v.base * exp2f(semis / 12) : v.base;
           v.step = std::max<int64_t>(1, (int64_t)(r * 4294967296.0 + 0.5));
           v.tail = ms / (float)r;                    // l'ultimo millisecondo sfuma: niente scatto a fine slice
@@ -801,7 +802,7 @@ namespace smp
         const bool one = v.p.oneShot;
         v.p = p;
         v.p.bus = bus, v.p.oneShot = one;
-        v.a.level = ease(v.soft[0], q.level, v.fresh), v.a.pan = ease(v.soft[1], q.pan, v.fresh), v.a.tune = q.tune;
+        v.a.level = ease(v.soft[0], q.level, v.fresh), v.a.pan = ease(v.soft[1], q.pan, v.fresh), v.a.tune = q.tune, v.a.beat = q.beat;
       }
     int at = 0;
     for (int i = 0; i <= count; i++)

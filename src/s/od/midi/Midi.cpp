@@ -632,7 +632,7 @@ namespace midi
     {
       const int to = groove->trackProgram(), wheel = a | b << 7;
       const float bend = wheel == 8192 ? 0.5f : wheel / 16383.0f;
-      if (seq::isSampler(to) && kind == 0xE0) groove->control(seq::samplerTarget(seq::AllPads, seq::Bend), bend, 0.5f);
+      if (kind == 0xE0 && seq::Groove::bendTarget(to) >= 0) groove->control(seq::Groove::bendTarget(to), bend, 0.5f);
       if (seq::isMidi(to) && (kind == 0xB0 || kind == 0xD0 || kind == 0xE0))
       {
         const int what = kind == 0xB0 ? a : kind == 0xD0 ? (int)seq::Pressure : (int)seq::PitchBend;

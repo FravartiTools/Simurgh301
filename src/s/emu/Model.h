@@ -18,12 +18,16 @@ namespace emu
     int cv;          // uscite CV/gate
     bool original;   // MPC Live mk1: il percorso provato, non si tocca
 
+    bool force() const { return id == 0x40; }
+    bool key37() const { return id == 0x57; }        // con tastiera e leve, sul canale 16 della porta Private
     static const Model &here()
     {
       static const Model all[] = {
           {"ACV8", "MPC Live", 0x3B, 4, 6, true, 0, true},   {"ACVB", "MPC Live II", 0x47, 4, 6, true, 8, false},
           {"ACV5", "MPC X", 0x3A, 16, 8, false, 8, false},   {"ACV5S", "MPC X SE", 0x3A, 16, 8, false, 8, false},
-          {"ACVA", "MPC One", 0x46, 4, 2, true, 8, false},   {"ACVA2", "MPC One+", 0x56, 4, 2, true, 8, false}};
+          {"ACVA", "MPC One", 0x46, 4, 2, true, 8, false},   {"ACVA2", "MPC One+", 0x56, 4, 2, true, 8, false},
+          {"ADA2", "Force", 0x40, 8, 4, true, 0, false},     // i CV della Force: da capire
+          {"ACVR", "MPC Key 37", 0x57, 4, 2, true, 0, false}};   // dal rapporto e dal video di DustFace (1/1/2027)
       static const Model *found = 0;
       if (!found)
       {
@@ -82,12 +86,12 @@ namespace emu
         return true;
       return !original && u.compare(0, 7, "09e8:00") == 0;
     }
-    // La scheda audio interna: USB "09e8:20xx" su Live e X, il codec "ACVA" sulla One
+    // La scheda audio interna: USB "09e8:20xx" su Live e X, il codec "ACVA" sulla One, "ACVR" sulla Key 37, "ADA2" sulla Force
     bool audioCard(int card, const std::string &cardName) const
     {
       char want[16];
       snprintf(want, sizeof want, "09e8:%04x", 0x2000 + id);
-      return usbId(card) == want || cardName.compare(0, 3, "ACV") == 0 || (cardName.find("MPC") != std::string::npos && cardName.find("Audio") != std::string::npos);
+      return usbId(card) == want || cardName.compare(0, 3, "ACV") == 0 || (force() && cardName.compare(0, 4, "ADA2") == 0) || (cardName.find("MPC") != std::string::npos && cardName.find("Audio") != std::string::npos);
     }
   };
 }

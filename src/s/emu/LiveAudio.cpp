@@ -6,16 +6,20 @@ extern "C"
   bool LiveAudio_start(int rate, int frames);
   void LiveAudio_stop(void);
   bool LiveAudio_running(void);
+  unsigned LiveAudio_gaps(void);
   void Audio_block(int *out, int channels);
   extern float Mixer_input[2][256];
   int LiveAudio_outs(void);
   int LiveAudio_latency(void);
+  void LiveAudio_volume(float g);
 }
 #ifndef __linux__
 bool LiveAudio_start(int, int) { return false; }
 void LiveAudio_stop(void) {}
 bool LiveAudio_running(void) { return false; }
+unsigned LiveAudio_gaps(void) { return 0; }
 int LiveAudio_outs(void) { return 6; }
+void LiveAudio_volume(float) {}
 int LiveAudio_latency(void) { return 540; }
 #else
 #include <alsa/asoundlib.h>
@@ -44,6 +48,9 @@ static float ring[2][Ring];
 static int fill = 2;                       // blocchi nella coda d'uscita
 static int have = 0;                       // campioni in coda, dal piu' vecchio (posizione 0)
 static bool primed = false;
+// Dove la manopola del volume generale e' letta dal pannello e non dall'elettronica (Key 37): si regola qui, per ultimo
+static std::atomic<float> volume(1);
+static std::atomic<bool> volumeOn(false);
 static const bool pace = getenv("ER301_PCM_PACE") != 0;
 
 // Che cosa accetta la scheda, per il log
@@ -59,6 +66,32 @@ static void limits(snd_pcm_t *p, const char *what)
   for (snd_pcm_format_t k : {SND_PCM_FORMAT_S16_LE, SND_PCM_FORMAT_S24_LE, SND_PCM_FORMAT_S24_3LE, SND_PCM_FORMAT_S32_LE})
     if (!snd_pcm_hw_params_test_format(p, hw, k)) f += std::string(" ") + snd_pcm_format_name(k);
   SAY("audio card, %s: channels %u-%u, rate %u-%u, formats%s", what, c0, c1, r0, r1, f.c_str());
+}
+
+// I comandi della scheda (volumi, interruttori), solo letti: per il log
+static void controls(const std::string &hw)
+{
+  snd_hctl_t *h;
+  if (snd_hctl_open(&h, hw.substr(0, hw.find(',')).c_str(), SND_CTL_NONBLOCK) < 0) return;
+  std::string o;
+  int n = 0;
+  if (snd_hctl_load(h) >= 0)
+    for (snd_hctl_elem_t *e = snd_hctl_first_elem(h); e && n < 40; e = snd_hctl_elem_next(e), n++)
+    {
+      snd_ctl_elem_info_t *i;
+      snd_ctl_elem_value_t *v;
+      snd_ctl_elem_info_alloca(&i);
+      snd_ctl_elem_value_alloca(&v);
+      o += std::string(n ? "; " : " ") + snd_hctl_elem_get_name(e);
+      if (snd_hctl_elem_info(e, i) < 0 || snd_hctl_elem_read(e, v) < 0) continue;
+      const int type = snd_ctl_elem_info_get_type(i);
+      for (unsigned k = 0; k < std::min(snd_ctl_elem_info_get_count(i), 2u); k++)
+        if (type == SND_CTL_ELEM_TYPE_INTEGER) o += " " + std::to_string(snd_ctl_elem_value_get_integer(v, k)) + "/" + std::to_string(snd_ctl_elem_info_get_max(i));
+        else if (type == SND_CTL_ELEM_TYPE_BOOLEAN) o += snd_ctl_elem_value_get_boolean(v, k) ? " on" : " off";
+        else if (type == SND_CTL_ELEM_TYPE_ENUMERATED) o += " #" + std::to_string(snd_ctl_elem_value_get_enumerated(v, k));
+    }
+  snd_hctl_close(h);
+  SAY("audio card, %d controls:%s", n, o.c_str());
 }
 
 static int setup(snd_pcm_t *p, int channels, bool out)
@@ -165,6 +198,7 @@ static void readInputs(uint32_t *lost)
     have -= block;
 }
 
+static volatile unsigned broken = 0;
 static void *run(void *)
 {
   struct sched_param sp = {60};
@@ -207,6 +241,17 @@ static void *run(void *)
           out[i * outs + c] = c & 1 ? b : a;
       }
     }
+    if (volumeOn)
+    {
+      static float g = volume;
+      const float to = volume;
+      for (int i = 0; i < block; i++)
+      {
+        g += (to - g) * 0.003f;
+        if (to == 0 && g < 1e-5f) g = 0;
+        for (int c = 0; c < outs; c++) out[i * outs + c] = (int32_t)(out[i * outs + c] * (double)g);
+      }
+    }
     for (int done = 0; go && done < block;)
     {
       snd_pcm_sframes_t n = snd_pcm_writei(play, out + done * outs, block - done);
@@ -216,7 +261,7 @@ static void *run(void *)
         errors = 0;
         continue;
       }
-      gaps++;
+      gaps++, broken = gaps;
       if (snd_pcm_recover(play, (int)n, 1) < 0 && ++errors > 200)
       {
         SAY("audio interrupted: %s", snd_strerror((int)n));
@@ -240,7 +285,9 @@ static void *run(void *)
   return 0;
 }
 
+void LiveAudio_volume(float g) { volume = g < 0 ? 0 : g > 1 ? 1 : g; volumeOn = true; }
 bool LiveAudio_running(void) { return play != 0; }
+unsigned LiveAudio_gaps(void) { return broken; }      // quante volte il suono si e' interrotto davvero
 
 static void closeAll()
 {
@@ -309,6 +356,7 @@ bool LiveAudio_start(int rate, int frames)
     if (!m.original)
     {
       limits(play, "outputs");
+      controls(name);
       snd_pcm_hw_params_t *hw;
       snd_pcm_hw_params_alloca(&hw);
       if (snd_pcm_hw_params_any(play, hw) >= 0) snd_pcm_hw_params_get_channels_max(hw, &most);
@@ -318,7 +366,7 @@ bool LiveAudio_start(int rate, int frames)
     {
       if (force && atoi(force) != r) continue;
       dev = r;
-      for (int c : {m.outs, most >= 2 && most <= 16 ? (int)most : 2, 2})
+      for (int c : {getenv("ER301_OUTS") ? atoi(getenv("ER301_OUTS")) : m.outs, most >= 2 && most <= 16 ? (int)most : 2, 2})
         if (e < 0)
           outs = c, e = setup(play, outs, true);
       if (e >= 0) break;

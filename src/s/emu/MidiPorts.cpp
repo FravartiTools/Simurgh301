@@ -100,6 +100,7 @@ namespace emu
   std::vector<MidiPorts::Found> MidiPorts::find()
   {
     std::vector<Found> all;
+    if (Model::here().key37()) all.push_back({"KEYBOARD", "panel", -1, 0, 0, true, false});
     for (int card = -1; !snd_card_next(&card) && card >= 0;)
     {
       snd_ctl_t *ctl;
@@ -190,7 +191,7 @@ namespace emu
     {
       Port *p = new Port{f.name, f.hw, f.card, f.device, f.sub, 0, 0, false, {}, 0, 0, 0};
       const bool net = f.hw.compare(0, 4, "net:") == 0;
-      const int r = net ? (openNetwork(*p, f.in, f.out) ? 0 : -EIO) : snd_rawmidi_open(f.in ? &p->in : 0, f.out ? &p->out : 0, f.hw.c_str(), SND_RAWMIDI_NONBLOCK);
+      const int r = f.hw == "panel" ? 0 : net ? (openNetwork(*p, f.in, f.out) ? 0 : -EIO) : snd_rawmidi_open(f.in ? &p->in : 0, f.out ? &p->out : 0, f.hw.c_str(), SND_RAWMIDI_NONBLOCK);
       static std::vector<std::string> told;          // una porta occupata si riprova, ma nel log va una volta sola
       if (r >= 0 || std::find(told.begin(), told.end(), f.hw) == told.end())
         SAY("midi: \"%s\" %s %s%s: %s", f.name.c_str(), f.hw.c_str(), f.in ? "in " : "", f.out ? "out" : "", r < 0 ? snd_strerror(r) : "open");
@@ -209,6 +210,13 @@ namespace emu
       publish();
       pthread_mutex_unlock(&mutex);
     }
+  }
+  void MidiPorts::keyboard(const uint8_t *m, int n)
+  {
+    if (!running) return;
+    pthread_mutex_lock(&mutex);
+    if (keys.size() < 1024) keys.insert(keys.end(), m, m + n);
+    pthread_mutex_unlock(&mutex);
   }
   void MidiPorts::publish()                          // con il mutex: gli indici di Hub sono quelli di ports
   {
@@ -280,6 +288,12 @@ namespace emu
       const double t = midi::Hub::now();
       out.clear();
       pthread_mutex_lock(&mutex);
+      for (size_t i = 0; i < ports.size() && !keys.empty(); i++)
+        if (ports[i]->hw == "panel")
+        {
+          for (uint8_t b : keys) hub->receive((int)i, b, t, out);
+          keys.clear();
+        }
       for (size_t i = 0; i < ports.size(); i++)
         if ((ports[i]->in || ports[i]->seq) && !ports[i]->dead)
         {
@@ -417,5 +431,5 @@ namespace emu
   }
 }
 #else
-namespace emu { void MidiPorts::start() {} void MidiPorts::stop() {} std::string MidiPorts::describe() { return ""; } }
+namespace emu { void MidiPorts::keyboard(const uint8_t *, int) {} void MidiPorts::start() {} void MidiPorts::stop() {} std::string MidiPorts::describe() { return ""; } }
 #endif

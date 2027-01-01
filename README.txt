@@ -1,14 +1,14 @@
-Simurgh301 (Fravarti Tools) - ER-301, sequencer and sampler on the Akai MPC - version 1.0 beta 6
+Simurgh301 (Fravarti Tools) - ER-301, sequencer and sampler on the Akai MPC - version 1.0 beta 7
 ========================================================================================
 
 WHAT IT IS
-A standalone app for the Akai MPC Live, Live II, X and One. It brings together the modular architecture of the ER-301 (Stolmine fork), a 64-track
+A standalone app for the Akai MPC Live, Live II, X, One and Key 37. It brings together the modular architecture of the ER-301 (Stolmine fork), a 64-track
 sequencer and a sampler in the MPC style, a mixer with effects, MIDI and Ableton Link. While it runs, the MPC app is closed; when you
 exit, the MPC app comes back. It installs nothing in the machine and never writes to the internal Akai drives.
 
 WHAT YOU NEED
-  An MPC with MPC OS 3.11 and the Launchers page. Tested: MPC Live mk1, and by testers MPC Live II and MPC X. Never tried on the real machine yet:
-  MPC X SE, MPC One, MPC One+. On any other model (Key, Force, Live III, XL, Gen 2) it does not start, and nothing happens.
+  An MPC with MPC OS 3.11 and the Launchers page. Tested: MPC Live mk1, and by testers MPC Live II, MPC X and MPC Key 37. Never tried on the real machine
+  yet: MPC X SE, MPC One, MPC One+. On any other model (Key 61, Force, Live III, XL, Gen 2) it does not start, and nothing happens.
   A USB stick, an SD card or an internal drive with a Launchers folder.
 
 INSTALLING IT FOR THE FIRST TIME
@@ -77,7 +77,20 @@ GRID
   FREEZE: copies the exact notes heard in the last pass into the sequence you choose.
   While you are in GRID the Q-Links do not control q1-q4 of the ER-301; in the other pages they do.
 
-BARS (BARS page, from EDIT or from the number of bars in GRID)
+LOOP (in MAIN)
+  LOOP ON: the sequence repeats. LOOP OFF: it plays once, from where you start to the end, then it stops and goes back to bar 1. If another
+  sequence is waiting, that one follows anyway. In a SONG the order of the song decides, not this button. New sequences start with LOOP ON.
+  LOOP FROM and LOOP TO choose the bars to repeat: from the first to the last = the whole sequence. Changing them turns LOOP on.
+  While it plays, with LOOP OFF: hold the button from the first bar you want to the last one, then let go.
+
+TIME SIGNATURE
+  TIME SIG, in MAIN, is that of the bar written in AT BAR, next to it. < and >, or the jog, go to another bar when stopped.
+  Tap TIME SIG: the BARS page opens on that bar. Every bar shows its own. Choose a common one, or make your own with - and + and
+  the number on the right, then press SET. To change several bars together: drag over them, or TO THE END, or ALL BARS.
+  Nothing changes until you press SET. If the new bar is shorter, the notes that no longer fit are removed: a message says how many, and
+  UNDO brings them back. In GRID you read it on the first bar and wherever it changes.
+
+BARS (BARS page, from TIME SIG in MAIN, from EDIT or from the number of bars in GRID)
   Tap a bar, or drag over several bars, to select them. WHERE tells the place: AFTER BAR x, or
   BEFORE BAR 1. With WHERE selected you can tap the place directly on the map (red mark).
     COPY     the selected bars, as many times as you like: they are added, nothing is overwritten
@@ -106,6 +119,13 @@ SONG (MENU: SONG, or the SONG button in the SEQ page)
   TO SEQUENCE  writes the whole song into the sequence you choose (suggested: the first empty one): repeats, mutes, swing, conditions and
                automation included, up to 999 bars. If a track changes program during the song, its notes are split over free tracks, one
                per program. The song stays as it was. If the destination is in use you see it first, and UNDO brings it back.
+
+MPC KEY 37
+  The keyboard plays the selected track. OCT - and OCT + move it by one octave, SHIFT with either one goes back to zero. The pitch wheel bends pad
+  kits, keygroups, BEZIER, FOGG and MIDI tracks; the mod wheel goes to MIDI tracks, or to any parameter with MIDI LEARN.
+  The main volume knob is read by the app, which cannot know where it is until you move it: it starts at half at most, and from the first
+  movement it follows the knob. It can jump to the real position, so keep your headphones off for that first movement.
+  ARP and LATCH open the ARP page, KEYBOARD CONTROL opens SCALE, SAVE opens PROJECT, BROWSE loads samples.
 
 MULTICORE
   The sound uses three of the four cores, always: the ER-301 on one, the sampler, the audio tracks and the effects of the mixer on the others, with
@@ -154,7 +174,7 @@ MIDI (MENU: MIDI)
   KEYBOARDS    they play and record into the selected track, of any type; in pad programs, from note 36 (C2) upwards.
                NOTES IN turns them off port by port, and you can choose a channel. On a MIDI track wheels, knobs and
                pedals also go through to the instrument, and with automation in WRITE they are recorded. On drums and keygroups the
-               pitch wheel bends the sound by 2 semitones.
+               pitch wheel bends it by 2 semitones; on BEZIER and FOGG by BEND RANGE, in their PROGRAM page (0 to 48).
   CLOCK OUT    SEND CLOCK, port by port: clock also when stopped, START, STOP, CONTINUE and position.
                STRAIGHT = even. SWING = the pulses move with the swing of the sequence (SWING and 1/8 or 1/16 in MAIN): external drum
                machines, sequencers and arpeggiators swing with the MPC. There are always 24 per quarter note, so no time is lost.
@@ -292,6 +312,40 @@ SCALES AND TUNINGS (in MAIN tap SCALE)
                pitch bend range of the synth; MPE = chords in tune, for synths that support it (it uses all 16 channels of the port).
   The scale is saved in the project with its notes: the .scl file is no longer needed.
   The ER-301 also has its own quantizers, which read the folder home/front/scales: put only the files you need there, it opens them all.
+
+TEMPO LOCK (in TRIM: TEMPO LOCK)
+  A loop that always stays in time. Set START and END on the loop, press TEMPO LOCK and say how many beats it is: 4 beats = one bar of 4/4.
+  Under every number you read the BPM of the loop, so a wrong choice is easy to see. From then on, when the tempo of the sequence changes,
+  the loop changes speed, and its pitch with it, as on the old samplers: nothing is stretched or cut into grains. It follows at once, also in
+  the middle of a note, with MIDI clock and Link too. It belongs to the sample: all the pads, layers and slices that use it follow together.
+  In a keygroup only the original note is in time, the others are faster or slower. TUNE still works, and moves the loop away from the tempo.
+  If you change START or END later, open it again and press LOCK. TURN OFF gives the sample back its own speed.
+  AUDIO TRACKS have it too: touch a section, then TEMPO LOCK. AS IT IS NOW keeps it exactly as it sounds at the tempo of this moment, and from
+  then on it follows: the right choice for what you recorded with the sequence. For a loop from the drive, say how many beats it is. A locked
+  section always takes the same number of bars; CUT, COPY and TO SAMPLES keep the lock, and a locked sample arrives on the track locked.
+
+STEMS (in TRIM / CHOP: STEMS)
+  Splits a sample into DRUMS, BASS, VOCALS and OTHER (everything else), on the MPC itself. It works from START to END, half a second to one
+  minute, and treats the sound as a loop. On the MPC Live a loop of up to 9 seconds takes about 50 seconds, one of 20 seconds about a minute
+  and a half: the page says how long before you START. You can keep playing and go to other pages; if the music needs the processor, it slows
+  down or waits, and the page says so. The top bar shows how far it is: touch it to go back to the page. STOP gives up at once.
+  Under a heavy ER-301 patch, above about 90% of load, it waits until you make the patch lighter.
+  THE PARTS    touch the wave or HEAR to listen, again to stop. Touch the name to KEEP a part or LEAVE it OUT. HEAR THEM plays those you keep.
+  TO SAMPLES   the parts you keep become new samples of the project. NEW PROGRAM also puts them on the first pads of a free drum program.
+  MAKE ONE SAMPLE: ON mixes the parts you keep into one: for example, everything but the vocals.
+  The original sample never changes, and the four parts added together give it back. Loop and TEMPO LOCK pass to the new samples.
+  How clean the parts are depends a lot on the recording. The network is SCNet by W. Tong and others (MIT licence), in the "stems" folder.
+
+FIND SCALE (in TRIM / CHOP: FIND SCALE)
+  Listens to a recorded melody between START and END, and finds its scale: the first note, all the others in cents, and the ratios they are
+  close to. It needs one note at a time: a voice, an oud, a flute, a bass. Chords, drones and whole mixes do not work. From 2 seconds to 5
+  minutes; the longer it is, the surer. You can keep playing while it listens.
+  THE LIST     touch a note to hear it, HEAR THE SCALE plays them all. HOW SURE says how often it was played, and how steadily.
+               START HERE makes the note you chose the first one of the scale; LEAVE OUT removes a note played by mistake.
+  USE IT       the instruments play in the tuning of the recording, from the same first note. It opens SCALE: AS BEFORE undoes it.
+  READY MADE   if the scale is very close to a built-in one it says which, from which note, and how many cents away: USE takes that one.
+               When the melody has only some of the notes, it lists the scales it fits in: you choose. The scale found is always there too.
+  SAVE .SCL    writes a scale (.scl) and a keyboard map (.kbm) in home/front/SCALA, with the name of the sample. It never overwrites.
 
 SAMPLER (MENU: PROGRAM, TRIM / CHOP, SAMPLES)
   32 drum programs of 64 pads (banks A-D), shared by the whole project. A track plays the sampler when its
@@ -480,7 +534,7 @@ BEZIER (MAIN: TYPE = BEZIER)
                What arrives is the operator with its envelope and its GAIN. With RATIO near zero an operator becomes an LFO.
   ENVELOPES    one per operator, the same as in the sampler. VEL > LEVEL: how much playing harder raises it. On an operator that moves
                others, harder means brighter.
-  OUTPUT       levels, VOLUME, POLY (1 to 16, or MONO), GLIDE as in the keygroups, BEND RANGE for the PITCH BEND lane in AUTO, tuning, and where
+  OUTPUT       levels, VOLUME, POLY (1 to 16, or MONO), GLIDE as in the keygroups, BEND RANGE for the pitch wheel and the PITCH BEND lane in AUTO, tuning, and where
                it goes in the mixer. All the BEZIER tracks together share 16 voices: when they run out, a released note gives way first, then
                the quietest.
   PRESETS      touch a sound to load it, or turn the jog to try them one after the other; UNDO goes back. 32 a page, + and - change page. SAVE THIS SOUND keeps yours in home/front/Bezier, for any project.
@@ -522,6 +576,9 @@ AUDIO TRACKS (MAIN: TYPE = AUDIO)
                Q1 start, Q2 length, Q3 fade in, Q4 fade out; LEVEL with the jog. Everything lands on the T.C. grid: with SHIFT held, or
                T.C. OFF, it moves freely. CUT divides at the cursor; DELETE, COPY and PASTE (at the cursor) work on the section.
                Two fingers, or ZOOM, zoom in and out. Editing never changes the files: UNDO always brings everything back.
+  TO SAMPLES   copies the section you chose into the samples of the project, as you hear it: trimmed, with its level and fades. From there it
+               works like any other sample: TRIM / CHOP, pads, keygroups, FOGG. It is a copy: the audio track does not change.
+               It stays in memory, so up to 20 minutes, and you can go on playing while it copies.
   MIXER        each track takes a free channel of its own the first time you open it, with its name: fader, pan, sends, effects and automation as for the other
                channels. RENAME gives it a name. GOES TO chooses another channel, a submix, the MASTER or an output pair.
   THE FILES    24 bit WAV, in the folder audio of the project, or in home/front/Audio until you save it. They are not kept in memory: they
@@ -602,16 +659,16 @@ EXTERNAL UNIT PACKAGES
   Updating a package: first uninstall the old version. Do not use "uninstall all": it removes core too.
 
 LIMITS OF THIS VERSION
-  CV outputs 5 to 8 and the CV outputs of the MPC X and One have not been tried yet. On the MPC One the sound is converted from 48 to 44.1 kHz, the only rate its card accepts. The KEY voices of the ER-301 are monophonic. AUDIO tracks do not
-  follow tempo changes. MP3 files cannot be loaded.
+  CV outputs 5 to 8 and the CV outputs of the MPC X and One have not been tried yet. On the MPC One the sound is converted from 48 to 44.1 kHz, the only rate its card accepts. The KEY voices of the ER-301 are monophonic. AUDIO tracks
+  follow tempo changes only where TEMPO LOCK is on. MP3 files cannot be loaded. The touch strip of the MPC Key 37 does nothing yet.
 
 IF SOMETHING GOES WRONG
   Crash while opening a project: at the next start the app puts that project aside in PROJECT, as "After a crash", and starts with an empty one.
   Please report it on the GitHub page of Simurgh301, with the file simurgh301-crash.log and, without the samples, that folder.
   Frozen program: after about 20 seconds the MPC app comes back. Last resort: turn the machine off and on again.
   Upside-down picture: write 90 (or 270, the opposite of what the log says) in a file named rotation.txt next to simurgh301.sh; if only the
-  touch is mirrored, do the same in touch.txt. The log is simurgh301.log (updated every 30 seconds): please
-  add it to any problem report. It lists the names of your drives, samples and MIDI devices: read it first if you prefer to keep them private.
+  touch is mirrored, do the same in touch.txt. The log is simurgh301.log (updated every 30 seconds; the one of the time before is simurgh301-previous.log): please
+  add it to any problem report. It lists the names of your projects, samples and MIDI devices: read it first if you prefer to keep them private.
 
 START PICTURE AND ABOUT
   The picture at the start stays for two seconds in all, loading included: a touch takes it away. You can use your own: a .png file named
@@ -631,10 +688,13 @@ THANK YOU
   without that gift. stolmine, for the fork Simurgh301 is built on, and all the authors of ER-301 units and patches. Ableton, for making Link
   open source. TheKikGen, for years of public documentation of how the MPC works inside. smashdownbabylon, for sharing how its CV outputs are
   driven. Emilie Gillet (Mutable Instruments): the controls of our granulator are inspired by Clouds. JJOS and the classic MPCs, for showing
-  how fast and direct a sequencer can be. The authors of all the free libraries listed in LICENSE.md. And you, for playing it.
+  how fast and direct a sequencer can be. Manuel Op de Coul and the Huygens-Fokker Foundation, for Scala: its file format, and its
+  archive, are how the tunings of the whole world travel from one instrument to another. The authors of all the free libraries listed in LICENSE.md. And you, for playing it.
   The beta testers, who put a very young program on their own MPCs and wrote back with patience:
     Valley B         instagram.com/beatsonvan            Richard Devine   instagram.com/richarddevine
     Pete Cannon      instagram.com/petecannon            Opser            rexistenz.bandcamp.com
+  Bank Side Leopards (instagram.com/banksideleopards), who began the version for the Akai Force: his button map and his tests are in it.
+  DustFace, who opened the way to the MPC Key 37: his reports and his video are behind that version.
 
 LICENSES: Simurgh301 is free software, GNU GPL version 2 or later, with no warranty of any kind. It is built on the ER-301 by Brian Clarkson
 (Orthogonal Devices) in the Stolmine fork, MIT license, and contains Ableton Link. Full list in LICENSE.md, texts in the licenses folder,

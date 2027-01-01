@@ -6,11 +6,11 @@ body:
     id: model
     attributes:
       label: Your MPC
-      options: [MPC Live (mk1), MPC Live II, MPC X, MPC X SE, MPC One, MPC One+]
+      options: [MPC Live (mk1), MPC Live II, MPC X, MPC X SE, MPC One, MPC One+, MPC Key 37]
     validations: {required: true}
   - type: input
     id: version
-    attributes: {label: Simurgh301 version, placeholder: 1.0 beta 6}
+    attributes: {label: Simurgh301 version, placeholder: 1.0 beta 7}
     validations: {required: true}
   - type: input
     id: os

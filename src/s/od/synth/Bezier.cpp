@@ -197,6 +197,7 @@ namespace bez
 
   // ------------------------------------------------------------------ thread audio: decidere
 
+  static_assert((int)BendNow == (int)seq::SynthBend, "la rotella arriva da Groove::bendTarget");
   void Synth::automate(const seq::ParamHit *h, int n)
   {
     for (int i = 0; i < n; i++)

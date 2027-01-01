@@ -41,6 +41,7 @@ namespace smp
     int loop, loopAt;                              // LoopKind; punto a cui si torna (tra start e end)
     int fade; float alike;                         // dissolvenza prima della fine del giro, in fotogrammi; quanto si somigliano le due parti, -1..1
     float velFrom;                                 // velocity da cui suona, 0..1; 0 = parti uguali
+    float beat;                                    // TEMPO LOCK: il BPM proprio del sample; 0 = libero
     float mine[3];                                 // guadagno, pan e semitoni del solo layer: con quelli del pad fanno level, pan e tune
   };
   struct Play : Part                               // un pad: il layer 1 e' la base, gli altri in more

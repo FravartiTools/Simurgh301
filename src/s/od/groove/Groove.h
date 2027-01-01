@@ -69,7 +69,8 @@ struct GrooveState {               // fotografia per luci e schermo
   TimeSig sig;
   int automation; bool knobsAuto;  // Groove::Automation; i Q-Link muovono le corsie anche fuori dalla pagina AUTO
   bool tcOff;                      // TIMING CORRECT spento: si registra a 960 ppq
-  int step, stepIndex, swing, swingGrid, loopFrom, loopTo;
+  int step, stepIndex, swing, swingGrid, loopFrom, loopTo;   // loopFrom -1: nessun pezzo in loop
+  bool loop; int loopA, loopB;     // LOOP acceso, e le battute scritte nei campi FROM e TO
   double bpm;
   int when, from, octave, clickMode, pass;
   bool hold;
@@ -165,6 +166,8 @@ public:
   void addBars(int d);
   void addNumerator(int d);
   void addDenominator(int d);
+  int setSignature(int from, int to, TimeSig t, bool *changed = 0);      // a tutte queste battute; dice quante note si sono perse accorciando
+  bool goBar(int d);                       // avanti o indietro di battute, da fermi
   void addLoopFrom(int d);
   void addLoopTo(int d);
   void loopHere(bool down);                // premuto = inizio, rilasciato = fine
@@ -239,6 +242,7 @@ public:
   int clipCut(int tick);                   // il pezzo sotto quel punto diventa due; rende quello di destra
   bool clipDelete(int index);
   int clipEdit(int index, int field, int64_t samples, float gain = 0);   // spostamento in campioni; il guadagno in dB
+  int clipLock(int index, float beat);     // TEMPO LOCK di un pezzo: il suo BPM, 0 = libero; rende dov'e' finito
   int clipCopy(int index);
   int clipPaste(int tick);
   int clipAdd(int take, int64_t from, int64_t to, int tick);
@@ -281,6 +285,7 @@ public:
   void copyLane(int target);
   bool pasteLane(int target);
   static bool fits(int target, int program) { return isShared(target) || (target <= Pressure ? isMidi(program) : target >= CvParam ? isCv(program) : target >= FoggParam ? isFogg(program) : target >= SynthParam ? isSynth(program) : target >= SamplerParam && isSampler(program)); }
+  static int bendTarget(int program);                  // dove va la rotella del pitch bend; -1 = non c'e'
   static bool (*jumps)(int target);                    // parametri a scatti: niente vie di mezzo
 
   // Elenco degli eventi della traccia mostrata (viewLanes). filter: un parametro, oppure tutto, solo note, solo automazioni.
@@ -351,7 +356,7 @@ private:
   float knob_[Knobs], knobOut_[Knobs];
   int curve_[Knobs];
   double lastTap_, tapSum_; int taps_;
-  int loopPress_;
+  int loopPress_; double loopTime_ = 0;
 
   Song songs_[Songs + 1];                  // l'ultima e' di bounce()
   bool bouncing_ = false, keepOn_ = false; int keepSong_ = 0, keepSeq_ = 0, keepStep_ = 0, runFrom_ = -1, runTo_ = -1; bool runOn_ = false; double heard_ = 120, heardBeat_ = -1;

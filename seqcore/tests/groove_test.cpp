@@ -37,6 +37,31 @@ struct Rig {
 };
 static bool near(int64_t a, int64_t b, int d = 2) { return llabs(a - b) <= d; }
 int main() {
+  { // LOOP spento: si suona una volta e ci si ferma all'inizio; acceso si ripete; con una battuta scelta solo quella
+    Rig r; r.g.addBars(1); r.g.tapNote(0, 0); r.g.tapNote(3840, 1); CHECK(r.st().loop && r.st().loopA == 0 && r.st().loopB == r.st().bars - 1);
+    const int bars = r.st().bars;
+    r.g.loopHere(true); r.g.loopHere(false); CHECK(!r.st().loop);
+    r.g.play(true); r.run(2. * bars - .05); CHECK(r.st().playing); r.run(.1); CHECK(!r.st().playing && r.st().tick == 0); r.run(3); CHECK(r.n(0) == 1 && r.n(1) == 1);
+    r.g.play(false); r.run(2. * bars + 1); CHECK(!r.st().playing && r.n(0) == 2 && r.n(1) == 2);
+    CHECK(r.g.save("/tmp/loop.groove")); Rig q; CHECK(q.g.load("/tmp/loop.groove")); CHECK(!q.st().loop && q.st().loopFrom == -1);
+    r.g.record(2); r.g.play(true); r.run(.5); r.g.pad(5, 1); r.run(.1); r.g.pad(5, 0); r.run(2. * bars - .65); r.g.pad(6, 1); r.run(.02); r.g.pad(6, 0); r.run(1);
+    CHECK(!r.st().playing && r.st().rec == 0); int last = -1; for (NoteView &v : r.notes()) if (v.id == 6) last = v.tick; CHECK(last > 3840); 
+    r.g.loopHere(true); r.g.loopHere(false); CHECK(r.st().loop && r.st().loopFrom == -1); r.g.play(true); r.run(4. * bars + .5); CHECK(r.st().playing);
+    r.g.stop(); r.g.addLoopTo(-1); CHECK(r.st().loop && r.st().loopFrom == 0 && r.st().loopTo == bars - 2); r.g.addLoopTo(1); CHECK(r.st().loopFrom == -1);
+    r.g.addLoopFrom(1); CHECK(r.st().loopFrom == 1); r.g.loopHere(true); r.g.loopHere(false); CHECK(!r.st().loop && r.st().loopFrom == -1 && r.st().loopA == 1);
+    r.g.loopHere(true); r.g.loopHere(false); CHECK(r.st().loopFrom == 1); r.g.loopHere(true); r.g.loopHere(false);
+    // tenuto mentre suona: dalla battuta in cui si preme a quella in cui si lascia
+    r.g.play(true); r.run(.2); r.g.loopHere(true); r.run(1.5); r.g.loopHere(false); CHECK(r.st().loopFrom == 0 && r.st().loopTo == 0); r.run(6); CHECK(r.st().playing && r.st().bar == 0); r.g.stop();
+    // in una song conta la song
+    r.g.loopHere(true); r.g.loopHere(false); CHECK(!r.st().loop); Song g; g.steps = {{0, 3, false, 0}}; g.loopTo = -1; r.g.setSong(0, g); r.g.setSongOn(true); r.g.play(true); r.run(2. * bars * 2.5); CHECK(r.st().playing); r.run(2. * bars); CHECK(!r.st().playing); }
+  { // il cambio sequenza in attesa vale anche con LOOP spento
+    Rig r; r.g.tapNote(0, 0); r.g.loopHere(true); r.g.loopHere(false); r.g.setPadMode(Groove::NextSeq); r.g.play(true); r.run(.2); r.g.addWhen(0); r.g.pad(3, 1); r.run(8); CHECK(r.st().playing && r.st().sequence == 3); r.g.stop(); }
+  { // tempo di piu' battute insieme: note perse contate, UNDO le riporta tutte
+    Rig r; r.g.addBars(2); const int bars = r.st().bars; for (int b = 0; b < bars; b++) { r.g.tapNote(b * 3840, 0); r.g.tapNote(b * 3840 + 2880, 1); }
+    bool ch; CHECK(r.g.setSignature(0, 99, TimeSig(4, 4), &ch) == 0 && !ch); CHECK(r.g.setSignature(1, 99, TimeSig(3, 4), &ch) == bars - 1 && ch);
+    CHECK(r.g.signature(0).num == 4 && r.g.signature(1).num == 3 && r.g.barStart(2) == 3840 + 2880); CHECK(r.notes().size() == (size_t)bars + 1);
+    r.g.undo(); CHECK(r.notes().size() == (size_t)bars * 2 && r.g.signature(1).num == 4); CHECK(r.g.setSignature(0, 0, TimeSig(7, 8), 0) == 0); CHECK(r.g.barStart(1) == 3360);
+    CHECK(r.g.goBar(1) && r.st().bar == 1 && r.st().tick == 3360); CHECK(r.g.goBar(-5) && r.st().bar == 0); r.g.play(true); r.run(.1); CHECK(!r.g.goBar(1)); }
   { // RATCHET: parti uguali e a tempo, avanti e indietro, velocity, UNDO, gruppi riconosciuti dopo, salvati, spostati e quantizzati insieme
     Rig r; r.g.addBpm(0); CHECK(r.g.ratchet(1) == 0); r.g.tapNote(0, 2); const NoteView was = r.notes()[0]; CHECK(r.g.ratchet(0) == 1 && r.g.ratchet(3) == 4); std::vector<NoteView> v = r.notes(); CHECK(v.size() == 4 && v[1].tick == 60 && v[3].tick == 180 && v[3].dur == 54 && v[2].selected); CHECK(r.g.ratchet(-1) == 3 && r.notes()[1].tick == 80); CHECK(r.g.ratchet(50) == 16 && r.notes().size() == 16 && r.notes()[15].tick == 225); CHECK(r.g.ratchet(-50) == 1 && r.notes().size() == 1 && r.notes()[0].dur == was.dur && r.notes()[0].tick == 0 && !r.notes()[0].parts);
     r.g.ratchet(3); r.g.play(true); r.run(.6); CHECK(r.n(2) == 4 && near(r.rises[2][1] - r.rises[2][0], 1500, 4) && near(r.rises[2][3] - r.rises[2][0], 4500, 4)); r.g.stop(); r.g.stop();
@@ -82,7 +107,7 @@ int main() {
     Rig r(true); r.g.tapNote(0, 0); r.g.record(2); r.run(.01); r.g.play(true); r.run(.001); CHECK(r.st().counting == 4 && !r.st().playing); int64_t t0 = r.t - 128; r.run(3.0); CHECK(r.st().playing && r.n(0) == 1 && near(r.rises[0][0] - t0, 96000, 130)); CHECK(r.clicks.size() >= 6 && near(r.clicks[1] - r.clicks[0], 24000, 3) && near(r.clicks[4] - r.rises[0][0], 0, 4)); r.g.stop(); r.run(1); size_t c = r.clicks.size(); r.run(1); CHECK(r.clicks.size() == c);
     r.g.record(2); r.g.play(true); r.run(1.97); r.g.pad(7, 1); r.run(.02); r.g.pad(7, 0); r.run(1); CHECK(r.n(7) == 1); bool z = false; for (NoteView &v : r.notes()) z |= v.id == 7 && v.tick == 0; CHECK(z); }
   { // loop di battute, NEXT SEQ, muto, solo
-    Rig r; r.g.addBars(2); r.g.tapNote(0, 0); r.g.tapNote(3840, 1); r.g.tapNote(7680, 2); r.g.addLoopFrom(2); r.g.addLoopTo(1); CHECK(r.st().loopFrom == 1 && r.st().loopTo == 2); r.g.play(true); r.run(7.99); CHECK(r.n(0) == 0 && r.n(1) == 2 && r.n(2) == 2);
+    Rig r; r.g.addBars(2); r.g.tapNote(0, 0); r.g.tapNote(3840, 1); r.g.tapNote(7680, 2); r.g.addLoopFrom(1); CHECK(r.st().loopFrom == 1 && r.st().loopTo == 2); r.g.play(true); r.run(7.99); CHECK(r.n(0) == 0 && r.n(1) == 2 && r.n(2) == 2);
     r.g.loopHere(true); r.g.loopHere(false); CHECK(r.st().loopFrom == -1); r.g.stop();
     Rig q; q.g.tapNote(0, 0); q.g.setTrack(9); q.g.tapNote(0, 1); q.g.play(true); q.run(.3); CHECK(q.n(0) == 1 && q.n(1) == 1); q.g.toggleSolo(9); q.run(4); CHECK(q.n(0) == 1 && q.n(1) == 2); q.g.toggleSolo(9); q.g.toggleMute(9); q.run(4); CHECK(q.n(0) == 2 && q.n(1) == 2);
     q.g.setPadMode(Groove::NextSeq); q.g.setBank(2); q.g.pad(3, 1); CHECK(q.st().pending == 35); q.run(.3); CHECK(q.st().sequence == 35); q.g.pad(3, 1); }
@@ -124,7 +149,7 @@ int main() {
     CHECK(r.g.copyBars(1, 2, 4, 2) == 4 && r.st().bars == 8); r.g.setTrack(0); std::vector<NoteView> v = r.notes(); CHECK(v.size() == 7 && v[3].tick == 4 * 3840 && v[4].tick == 5 * 3840 + 240 && v[5].tick == 6 * 3840 && v[6].tick == 7 * 3840 + 240 && v[6].id == 2); r.g.setTrack(7); v = r.notes(); CHECK(v.size() == 3 && v[1].tick == 4 * 3840 + 480 && v[2].tick == 6 * 3840 + 480); r.g.undo(); CHECK(r.st().bars == 4 && r.notes().size() == 1);
     r.g.setTrack(0); CHECK(r.g.copyBars(0, 0, 0, 1) == 1); v = r.notes(); CHECK(v.size() == 4 && v[0].tick == 0 && v[1].tick == 3840 && v[2].tick == 7680); r.g.undo();
     CHECK(r.g.copyBars(0, 1, 1, 1) == 2); v = r.notes(); CHECK(v.size() == 5 && v[0].tick == 0 && v[1].tick == 3840 && v[2].tick == 7680 && v[2].id == 1 && v[3].tick == 11520 && v[3].id == 1); r.g.undo();       // destinazione dentro l'originale
-    r.g.addLoopFrom(3); CHECK(r.st().loopFrom == 2 && r.st().loopTo == 2); CHECK(r.g.insertEmpty(1, 2) == 2); CHECK(r.st().loopFrom == 4 && r.st().loopTo == 4); v = r.notes(); CHECK(v[0].tick == 0 && v[1].tick == 3 * 3840); CHECK(r.g.deleteRange(1, 2) == 2 && r.st().loopFrom == 2); CHECK(r.g.deleteRange(2, 2) == 1 && r.st().loopFrom == -1 && r.notes().size() == 2);
+    r.g.addLoopFrom(2); r.g.addLoopTo(3 - r.st().bars); CHECK(r.st().loopFrom == 2 && r.st().loopTo == 2); CHECK(r.g.insertEmpty(1, 2) == 2); CHECK(r.st().loopFrom == 4 && r.st().loopTo == 4); v = r.notes(); CHECK(v[0].tick == 0 && v[1].tick == 3 * 3840); CHECK(r.g.deleteRange(1, 2) == 2 && r.st().loopFrom == 2); CHECK(r.g.deleteRange(2, 2) == 1 && r.st().loopFrom == -1 && r.notes().size() == 2);
     CHECK(!r.g.deleteRange(0, 2) && !r.g.copyBars(0, 3, 0, 1) && !r.g.copyBars(0, 0, 0, 2000) && !r.g.insertEmpty(9, 1)); int c[4]; r.g.barNotes(c, 4); CHECK(c[0] == 1 && c[1] == 2 && c[2] == 0);
     Rig d; d.g.tapNote(0, 0); d.g.tapNote(480, 0); d.g.tapNote(480, 1); d.g.pickNote(0, 0, false); d.g.beginDrag(); CHECK(d.g.moveSelection(1, 0, true) && d.g.moveSelection(1, 0, true) && !d.g.moveSelection(0, -1, true)); CHECK(d.notes().size() == 3); d.g.dropSelection(); v = d.notes(); CHECK(v.size() == 2 && v[0].tick == 480 && v[1].tick == 480); d.g.undo(); CHECK(d.notes().size() == 3 && d.notes()[0].tick == 0); d.g.undo(); CHECK(d.notes().size() == 2); }
   // clock con lo swing: cade dove si sentono le note, quello dritto non si muove, e i colpi sono sempre altrettanti

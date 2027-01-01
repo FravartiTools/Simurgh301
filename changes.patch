@@ -473,7 +473,7 @@ index c1b9963..d6587b6 100644
  } // namespace emu
 \ No newline at end of file
 diff --git a/emu/Window.cpp b/emu/Window.cpp
-index 47efdae..3909d49 100644
+index 47efdae..b4b98f8 100644
 --- a/emu/Window.cpp
 +++ b/emu/Window.cpp
 @@ -1,7 +1,12 @@
@@ -542,7 +542,7 @@ index 47efdae..3909d49 100644
 +      static std::string gauged;
 +      if (gauge::report(gauged)) fputs(gauged.c_str(), stdout), fflush(stdout);
 +      // Costo del disegno, nel log ogni 30 secondi
-+      static const char *names[SeqScreen::NPages] = {"MAIN", "GRID", "MUTE", "SEQ", "EDIT", "ER-301", "MENU", "T.C.", "PADS", "PROJECT", "BARS", "MIXER", "PROGRAM", "TRIM", "SAMPLES", "RECORD", "PROGRAMS", "MIDI", "AUTO", "SCALE", "SONG", "EFFECTS", "ANALYZE", "LIST", "ARP", "AUTOSAMPLE", "MAPPING", "CV TEST", "ABOUT"};
++      static const char *names[SeqScreen::NPages] = {"MAIN", "GRID", "MUTE", "SEQ", "EDIT", "ER-301", "MENU", "T.C.", "PADS", "PROJECT", "BARS", "MIXER", "PROGRAM", "TRIM", "SAMPLES", "RECORD", "PROGRAMS", "MIDI", "AUTO", "SCALE", "SONG", "EFFECTS", "ANALYZE", "LIST", "ARP", "AUTOSAMPLE", "MAPPING", "CV TEST", "ABOUT", "FIND SCALE", "STEMS"};
 +      static double worst[SeqScreen::NPages], sum[SeqScreen::NPages];
 +      static int count[SeqScreen::NPages], frames = 0;
 +      const int pg = live->screen.page();
@@ -602,10 +602,10 @@ index 47efdae..3909d49 100644
      return top;
    }
 diff --git a/emu/hal/audio.c b/emu/hal/audio.c
-index 04757a8..f223023 100644
+index 04757a8..5c7deab 100644
 --- a/emu/hal/audio.c
 +++ b/emu/hal/audio.c
-@@ -1,134 +1,223 @@
+@@ -1,134 +1,232 @@
 -#include <hal/audio.h>
 -#include <hal/log.h>
 -#include <od/config.h>
@@ -755,6 +755,10 @@ index 04757a8..f223023 100644
 +static volatile uint32_t lateBlocks = 0;
 +
 +int Audio_loadNow(void) { return loadPercent; }   // per lo schermo
++// Un blocco in ritardo da solo non si sente: c'e' una scorta di due blocchi. Due di fila si', quindi si guarda la coppia peggiore
++static volatile int pairWorst = 0;
++int Audio_pairTake(void) { const int p = pairWorst; pairWorst = 0; return p; }
++unsigned Audio_lateNow(void) { return lateBlocks; }
 +static void measure(Uint64 t0, Uint64 t1)
 +{
 +  static double sum = 0, peak = 0;
@@ -762,6 +766,11 @@ index 04757a8..f223023 100644
 +  static uint32_t late = 0;
 +  double load = (double)(t1 - t0) / SDL_GetPerformanceFrequency() * globalConfig.sampleRate / FRAMELENGTH;
 +  sum += load;
++  static double before = 0;
++  const int pair = (int)(50 * (load + before) + 0.5);
++  before = load;
++  if (pair > pairWorst)
++    pairWorst = pair;
 +  if (load > peak)
 +    peak = load;
 +  if (load >= 1)
@@ -15087,7 +15096,7 @@ index 1f4745c..8aa9a81 100644
  STRIP := strip
  READELF := readelf
 diff --git a/scripts/rules.mk b/scripts/rules.mk
-index 026cb5a..3c73464 100644
+index 026cb5a..ab4c79b 100644
 --- a/scripts/rules.mk
 +++ b/scripts/rules.mk
 @@ -8,7 +8,7 @@ $(out_dir)/%.o: %.c
@@ -15095,7 +15104,7 @@ index 026cb5a..3c73464 100644
  	@echo $(describe_env) C++ $(describe_input)
  	@mkdir -p $(@D)
 -	@$(CPP) $(DEPFLAGS) $(CFLAGS) -std=gnu++11 -c $< -o $@
-+	@$(CPP) $(DEPFLAGS) $(CFLAGS) $(if $(findstring LinkPeer,$<),-std=gnu++17 -Ilibs/link/include -Ilibs/link/asio,-std=gnu++11) -c $< -o $@
++	@$(CPP) $(DEPFLAGS) $(CFLAGS) $(if $(findstring LinkPeer,$<),-std=gnu++17 -Ilibs/link/include -Ilibs/link/asio,$(if $(findstring scale/Finder,$<),-std=gnu++17 -fno-fast-math -Wno-psabi,-std=gnu++11)) -c $< -o $@
  
  $(out_dir)/%.o: %.S
  	@echo $(describe_env) ASM $(describe_input)

@@ -1,7 +1,7 @@
-Simurgh301 beta - notes for testers (MPC One, MPC X, MPC Live II)
+Simurgh301 beta - notes for testers (MPC One, MPC X, MPC Live II, MPC Key 37)
 =============================================================
 
-Thank you! On the MPC One this app has never run; on the X and the Live II only one tester each has tried it. It was
+Thank you! On the MPC One this app has never run; on the X, the Live II and the Key 37 only one tester each has tried it. It was
 written from the hardware information published by Akai / inMusic, so some things may be wrong. It installs nothing and does not write to the internal Akai drive. The MPC app is closed while Simurgh301 runs and comes back when
 you exit.
 

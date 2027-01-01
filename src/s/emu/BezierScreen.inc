@@ -445,7 +445,7 @@
       }
       label(16, 512, 16, Dim, "POLY: how many notes this sound can hold. All the BEZIER tracks together share 16 voices; when they run out, the quietest gives way.");
       label(16, 538, 16, Dim, "GLIDE WHEN: always, only between tied notes, or SLIDE with POLY on MONO: the pitch moves and the envelopes do not start again.");
-      label(16, 564, 16, Dim, "BEND RANGE is for the PITCH BEND lane in AUTO. SCALE and ARP work here as on the other tracks.");
+      label(16, 564, 16, Dim, "BEND RANGE is for the pitch wheel, and the PITCH BEND lane in AUTO. SCALE and ARP work here as on the other tracks.");
     }
     else
     {

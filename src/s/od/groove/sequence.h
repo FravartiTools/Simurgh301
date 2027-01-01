@@ -37,6 +37,7 @@ enum Target { PitchBend = 128, Pressure = 129, AutoTarget = 0x100, MixTarget = 0
 enum MixValue { MixLevel, MixPan, MixSendA, MixMute = 6, MixValues = 8 };
 const int Autos = 16, MixStrips = 73, AllPads = 64;
 enum { GlideTime = 200, Bend = 201 };                 // parametri del program intero, oltre a quelli dei pad
+enum { SynthBend = 168, FoggBend = 55 };              // il BendNow di BEZIER e di FOGG
 inline int samplerTarget(int pad, int param) { return SamplerParam + pad * 256 + param; }
 inline bool isAuto(int t) { return t >= AutoTarget && t < AutoTarget + Autos; }
 inline bool isMix(int t) { return t >= MixTarget && t < MixTarget + MixStrips * MixValues; }
@@ -81,7 +82,10 @@ struct Clip {
   int64_t from, to;             // la parte che si sente, in campioni
   int in, out;                  // dissolvenze, in campioni
   float gain;
+  float beat;                   // TEMPO LOCK: il BPM proprio del pezzo; 0 = suona alla sua velocita', qualunque sia il tempo
   int64_t length() const { return to - from; }
+  static double one;            // campioni in un tick a 1 BPM
+  double per(double now) const { return beat > 0 ? one / beat : now; }   // campioni del file in un tick; now = quelli del tempo di adesso
 };
 
 struct Track {

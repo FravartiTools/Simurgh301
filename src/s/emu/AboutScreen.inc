@@ -60,11 +60,12 @@
       line("Giona Vinti (Fravarti Tools): the idea, the design, the tests", Text);
       line("Srosh (Claude): the code", Text);
       head("BETA TESTERS");
-      line("Valley B,  Richard Devine,  Pete Cannon,  Opser.  Thank you!", Text);
+      line("Valley B,  Richard Devine,  Pete Cannon,  Opser,", Text);
+      line("Bank Side Leopards (Force),  DustFace (Key 37).  Thank you!", Text);
       head("BUILT ON, OR INSPIRED BY");
       line("Brian Clarkson (Orthogonal Devices): the ER-301.  stolmine: its firmware fork", Text);
       line("Ableton Link,  TheKikGen,  smashdownbabylon,  JJOS", Text);
-      line("Emilie Gillet (Mutable Instruments)", Text);
+      line("Emilie Gillet (Mutable Instruments).  Manuel Op de Coul, Huygens-Fokker Foundation: Scala", Text);
       head("SUPPORT THE PROJECT");
       line("Free, and always will be. If you like it: paypal.me/fravartitools", Text);
       line("github.com/FravartiTools/Simurgh301", Text);

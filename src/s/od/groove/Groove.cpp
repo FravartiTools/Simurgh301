@@ -280,7 +280,7 @@ void Groove::recordLive(Held &h, float vel) {
     q = t + off;
     ahead = off >= 0;
     if (t >= la && q < la) q = player_.pass() ? q + lb - la : la;
-    if (t < lb && q >= lb) q -= lb - la;
+    if (t < lb && q >= lb) q = s.loop || songLive_ ? q - (lb - la) : lb - 1;
     q = clampTo(q, 0, s.length() - 1);
     window = 128 + 2048;
   } else {
@@ -288,7 +288,7 @@ void Groove::recordLive(Held &h, float vel) {
     ahead = s.warp(q) >= t;
     if (region(s, la, lb) && q == lb && t < lb) q = la;
   }
-  if (q >= s.length()) q = 0;
+  if (q >= s.length()) q = s.loop || songLive_ ? 0 : s.prevGrid(s.length(), stepTicks());      // senza LOOP non c'e' un giro dopo
   std::vector<Event> &ev = s.tracks[h.track].events;
   bool found = false;
   for (size_t i = s.tracks[h.track].firstAt(q); i < ev.size() && ev[i].tick == q; i++)
@@ -522,7 +522,7 @@ int Groove::copyBars(int from, int to, int after, int copies) {
   for (size_t t = 0; t < s.tracks.size(); t++) {
     const std::vector<Event> &ev = s.tracks[t].events;
     for (size_t i = s.tracks[t].firstAt(a); i < ev.size() && ev[i].tick < b; i++) { Event e = ev[i]; e.tick -= a; e.selected = false; part[t].push_back(e); }
-    for (Clip c : s.tracks[t].clips) if (c.tick >= a && c.tick < b) { c.to = std::min(c.to, c.from + (int64_t)((b - c.tick) * per + .5)); c.tick -= a; audio[t].push_back(c); }
+    for (Clip c : s.tracks[t].clips) if (c.tick >= a && c.tick < b) { c.to = std::min(c.to, c.from + (int64_t)((b - c.tick) * c.per(per) + .5)); c.tick -= a; audio[t].push_back(c); }
   }
   for (int i = 0; i < n * copies; i++) s.insertBars(after + i, 1, sig[i % n]);
   for (size_t t = 0; t < s.tracks.size(); t++) for (int c = 0; c < copies; c++) for (Clip q : audio[t]) { q.tick += base + c * len; s.tracks[t].lay(q, per); }
@@ -577,21 +577,61 @@ void Groove::addDenominator(int d) {
   TimeSig t = s.signature(b); mark(6);
   s.setSignature(b, TimeSig(t.num, clampTo(d > 0 ? t.den * 2 : t.den / 2, 2, 16))); structureChanged();
 }
+int Groove::setSignature(int from, int to, TimeSig t, bool *changed) {
+  Lock l(mutex_);
+  Sequence &s = seqNow();
+  from = clampTo(from, 0, s.barCount() - 1); to = clampTo(to, from, s.barCount() - 1);
+  if (changed) *changed = false;
+  if (!t.valid()) return 0;
+  bool any = false;
+  for (int b = from; b <= to; b++) any |= s.signature(b).num != t.num || s.signature(b).den != t.den;
+  if (!any) return 0;
+  auto notes = [&] { int n = 0; for (const Track &k : s.tracks) for (const Event &e : k.events) n += e.type == Event::Note; return n; };
+  const int had = notes();
+  mark();
+  for (int b = from; b <= to; b++) s.setSignature(b, t);
+  structureChanged();
+  if (changed) *changed = true;
+  return had - notes();
+}
+bool Groove::goBar(int d) {
+  Lock l(mutex_);
+  if (player_.playing() || preroll_ || armed_) return false;
+  Sequence &s = seqNow();
+  const int t = step_.active() ? step_.position() : stopTick_ % s.length();
+  stopTick_ = s.barStart(clampTo(s.barAt(t) + d, 0, s.barCount() - 1));
+  if (step_.active()) beginStep();
+  return true;
+}
+// LOOP acceso senza un pezzo scelto ripete tutta la sequenza; spento, si suona fino in fondo e ci si ferma
+static void keepLoop(Sequence &s, int from, int to) {
+  s.loop = true;
+  if (from <= 0 && to >= s.barCount() - 1) s.loopFrom = s.loopTo = -1; else { s.loopFrom = from; s.loopTo = to; }
+}
 void Groove::addLoopFrom(int d) {
   Lock l(mutex_); Sequence &s = seqNow(); mark(7);
-  s.loopFrom = clampTo(s.loopFrom + d, -1, s.barCount() - 1);
-  if (s.loopTo < s.loopFrom || s.loopFrom < 0) s.loopTo = s.loopFrom;
+  const int last = s.barCount() - 1, from = clampTo((s.loopFrom < 0 ? 0 : s.loopFrom) + d, 0, last);
+  keepLoop(s, from, std::max(from, s.loopFrom < 0 ? last : std::min(s.loopTo, last)));
 }
-void Groove::addLoopTo(int d) { Lock l(mutex_); Sequence &s = seqNow(); if (s.loopFrom < 0) return; mark(7); s.loopTo = clampTo(s.loopTo + d, s.loopFrom, s.barCount() - 1); }
+void Groove::addLoopTo(int d) {
+  Lock l(mutex_); Sequence &s = seqNow(); mark(7);
+  const int last = s.barCount() - 1, to = clampTo((s.loopFrom < 0 ? last : std::min(s.loopTo, last)) + d, 0, last);
+  keepLoop(s, std::min(to, std::max(s.loopFrom, 0)), to);
+}
+// Un tocco accende e spegne. Acceso tenendo premuto mentre suona: dalla battuta in cui si preme a quella in cui si lascia
 void Groove::loopHere(bool down) {
   Lock l(mutex_);
   Sequence &s = seqNow();
   int b = s.barAt(player_.playing() ? player_.tick() : stopTick_);
   if (down) {
-    if (s.loopFrom >= 0) { mark(); s.loopFrom = s.loopTo = -1; loopPress_ = -1; }
-    else loopPress_ = b;
+    loopPress_ = -1;
+    if (s.loop) { mark(); s.loop = false; }
+    else loopPress_ = b, loopTime_ = now();
   } else if (loopPress_ >= 0) {
-    mark(); s.loopFrom = std::min(loopPress_, b); s.loopTo = std::max(loopPress_, b); loopPress_ = -1;
+    mark();
+    if (player_.playing() && now() - loopTime_ > 0.4) keepLoop(s, std::min(loopPress_, b), std::max(loopPress_, b));
+    else s.loop = true;
+    loopPress_ = -1;
   }
 }
 void Groove::setSeqName(const char *n) { Lock l(mutex_); std::string s = cleanName(n); if (s.empty()) return; mark(); seqNow().name = s; }
@@ -617,7 +657,7 @@ void Groove::doubleSequence() {
     std::vector<Event> &ev = s.tracks[t].events; size_t k = ev.size();
     for (size_t i = 0; i < k; i++) { Event e = ev[i]; e.tick += len; e.selected = false; ev.push_back(e); }
     const std::vector<Clip> had = s.tracks[t].clips;
-    for (Clip c : had) { c.to = std::min(c.to, c.from + (int64_t)((len - c.tick) * samplesPerTick() + .5)); c.tick += len; s.tracks[t].lay(c, samplesPerTick()); }
+    for (Clip c : had) { c.to = std::min(c.to, c.from + (int64_t)((len - c.tick) * c.per(samplesPerTick()) + .5)); c.tick += len; s.tracks[t].lay(c, samplesPerTick()); }
   }
 }
 int Groove::freeSequence() const {
@@ -751,7 +791,7 @@ int Groove::songToSequence(bool *mixed, int to) {
   Sequence o = project_.sequences[q.steps[0].seq];          // nomi e program delle tracce sono quelli della prima
   o.deleteBars(1, o.barCount() - 1);
   o.setSignature(0, project_.sequences[q.steps[0].seq].signature(0));
-  o.swing = 50; o.loopFrom = o.loopTo = -1;
+  o.swing = 50; o.loopFrom = o.loopTo = -1; o.loop = true;
   o.name = q.name.empty() ? std::string("Song") : q.name;
   for (size_t t = 0; t < o.tracks.size(); t++) { o.tracks[t].events.clear(); o.tracks[t].clips.clear(); o.tracks[t].muted = o.tracks[t].solo = false; o.tracks[t].padMute = 0; }
   int have = 0;
@@ -1257,6 +1297,10 @@ int Groove::gather(const Feeds &feeds) {
   if (moved) dirty_ = refresh_ = true;
   return moved;
 }
+// La rotella muove il BendNow di BEZIER e di FOGG, e il program intero nel campionatore
+int Groove::bendTarget(int program) {
+  return isSampler(program) ? samplerTarget(AllPads, Bend) : isSynth(program) ? SynthParam + SynthBend : isFogg(program) ? FoggParam + FoggBend : -1;
+}
 bool Groove::control(int target, float v, float before, bool send, int home) {
   if (target < 0 || target >= Targets) return false;
   v = clampTo(v, 0.0f, 1.0f);
@@ -1301,8 +1345,8 @@ bool Groove::control(int target, float v, float before, bool send, int home) {
     manual_[program * Targets / 256 + target] = v;
     if (send && nNow_ < 64) { Out o = {-1, program, target, v}; now_[nNow_++] = o; }
   }
-  else if (target == samplerTarget(AllPads, Bend) && nNow_ < 62) {      // la rotella di una tastiera, dal vivo
-    if (bent_ >= 0 && bent_ != program) { Out o = {-1, bent_, target, -1}; now_[nNow_++] = o; }
+  else if (target == bendTarget(program) && nNow_ < 62) {      // la rotella di una tastiera, dal vivo
+    if (bent_ >= 0 && bent_ != program) { Out o = {-1, bent_, bendTarget(bent_), -1}; now_[nNow_++] = o; }
     Out o = {-1, program, target, v == 0.5f ? -1 : v}; now_[nNow_++] = o;
     bent_ = v == 0.5f ? -1 : program;
   }
@@ -1605,7 +1649,8 @@ void Groove::state(GrooveState &o) {
   o.waiting = armed_;
   o.counting = preroll_ ? (preroll_ + o.sig.beatTicks() - 1) / o.sig.beatTicks() : 0;
   o.automation = autoMode_; o.knobsAuto = knobsAuto_;
-  o.tcOff = tcOff_; o.step = stepTicks(); o.stepIndex = stepIndex_; o.swing = s.swing; o.swingGrid = s.swingGrid; o.loopFrom = s.loopFrom; o.loopTo = s.loopTo;
+  o.tcOff = tcOff_; o.step = stepTicks(); o.stepIndex = stepIndex_; o.swing = s.swing; o.swingGrid = s.swingGrid; o.loopFrom = s.loop ? s.loopFrom : -1; o.loopTo = s.loopTo;
+  o.loop = s.loop; o.loopA = std::max(s.loopFrom, 0); o.loopB = s.loopFrom < 0 ? s.barCount() - 1 : std::min(s.loopTo, s.barCount() - 1);
   o.bpm = tempo(); o.when = when_; o.from = from_; o.octave = octave_; o.clickMode = clickMode_; o.pass = player_.pass();
   o.undo = (int)undo_.size(); o.redo = (int)redo_.size(); o.clipboard = (int)clip_.size();
   copyName(o.seqName, s.name); copyName(o.trackName, t.name);
@@ -1638,7 +1683,7 @@ void Groove::trackView(int i, TrackView &v) {
   copyName(v.name, t.name); v.program = t.program; v.muted = mutedNow(s, clampTo(i, 0, MaxTracks - 1)); v.solo = t.solo && !ownMutes(); v.arp = arpOn(t); v.notes = (int)t.events.size();
   memset(v.map, 0, sizeof v.map);
   for (size_t k = 0; k < t.events.size(); k++) if (t.events[k].type == Event::Note) { int c = (int)((int64_t)t.events[k].tick * 64 / s.length()), h = 60 + (int)(t.events[k].value * 195); if (c >= 0 && c < 64 && h > v.map[c]) v.map[c] = (unsigned char)h; }
-  for (const Clip &c : t.clips) for (int a = (int)((int64_t)c.tick * 64 / s.length()), b = std::min(63, (int)((c.tick + c.length() / samplesPerTick() - 1) * 64 / s.length())); a <= b; a++) v.map[a] = 210;
+  for (const Clip &c : t.clips) for (int a = (int)((int64_t)c.tick * 64 / s.length()), b = std::min(63, (int)((c.tick + c.length() / c.per(samplesPerTick()) - 1) * 64 / s.length())); a <= b; a++) v.map[a] = 210;
 }
 void Groove::seqView(int i, SeqView &v) { Lock l(mutex_); const Sequence &s = project_.sequences[clampTo(i, 0, Sequences - 1)]; copyName(v.name, s.name); v.bars = s.barCount(); v.used = !emptySeq(s); }
 void Groove::keysUsed(int *n) { Lock l(mutex_); memset(n, 0, 128 * sizeof *n); for (const Event &e : trackNow().events) if (e.type == Event::Note && e.id >= 0 && e.id < 128) n[e.id]++; }
@@ -1673,7 +1718,7 @@ bool Groove::save(const char *path) {
     }
     if (!i) out = b;
     const Sequence &s = *copy;
-    snprintf(b, sizeof b, "seq %d %d %.2f %d %d %d %d\n", i, s.barCount(), s.bpm, s.swing, s.swingGrid, s.loopFrom, s.loopTo); out += b;
+    snprintf(b, sizeof b, "seq %d %d %.2f %d %d %d %d%s\n", i, s.barCount(), s.bpm, s.swing, s.swingGrid, s.loopFrom, s.loopTo, s.loop ? "" : " 0"); out += b;
       out += "name " + s.name + "\n";
       for (int k = 0; k < s.barCount(); k++) if (s.signature(k).num != 4 || s.signature(k).den != 4) { snprintf(b, sizeof b, "bar %d %d %d\n", k, s.signature(k).num, s.signature(k).den); out += b; }
       for (int t = 0; t < MaxTracks; t++) {
@@ -1695,7 +1740,7 @@ bool Groove::save(const char *path) {
           }
           else { snprintf(b, sizeof b, "p %d %d %.5f\n", v.tick, v.id, v.value); out += b; }
         }
-        for (const Clip &c : k.clips) { snprintf(b, sizeof b, "clip %d %d %lld %lld %d %d %.4f\n", c.take, c.tick, (long long)c.from, (long long)c.to, c.in, c.out, c.gain); out += b; }
+        for (const Clip &c : k.clips) { snprintf(b, sizeof b, c.beat > 0 ? "clip %d %d %lld %lld %d %d %.4f %.6f\n" : "clip %d %d %lld %lld %d %d %.4f\n", c.take, c.tick, (long long)c.from, (long long)c.to, c.in, c.out, c.gain, c.beat); out += b; }
       }
       for (int t = MaxTracks; t < Rows; t++) {        // le tracce fantasma del mixer, solo quelle usate
         const Track &k = s.tracks[t];
@@ -1774,10 +1819,10 @@ bool Groove::load(const char *path) {
     else if (!strncmp(line, "sname ", 6)) { if (songAt >= 0) songs[songAt].name = cleanName(line + 6); }
     else if (sscanf(line, "part %d %d %d %llu", &a, &b, &c, &w) == 4) { if (songAt >= 0 && a >= 0 && a < Sequences && (int)songs[songAt].steps.size() < MaxSongSteps) { SongStep q = {a, clampTo(b, 1, MaxReps), c != 0, w}; songs[songAt].steps.push_back(q); } }
     else if (!strncmp(line, "seq ", 4)) {
-      int n = sscanf(line, "seq %d %d %lf %d %d %d %d", &a, &b, &x, &c, &d, &e, &g);
+      int on = 1, n = sscanf(line, "seq %d %d %lf %d %d %d %d %d", &a, &b, &x, &c, &d, &e, &g, &on);
       if (n < 2 || a != (int)p.sequences.size() || a >= Sequences || b < 1 || b > MaxBars) { bad = true; break; }
       p.sequences.push_back(Sequence(b, TimeSig(), Rows)); s = &p.sequences.back(); initSequence(*s, a); bar = 0; tr = -1;
-      if (n >= 7) { s->bpm = clampTo(x, 30.0, 300.0); s->swing = clampTo(c, 50, 75); s->swingGrid = d == G1_8 ? G1_8 : G1_16; s->loopFrom = clampTo(e, -1, b - 1); s->loopTo = clampTo(g, s->loopFrom, b - 1); }
+      if (n >= 7) { s->bpm = clampTo(x, 30.0, 300.0); s->swing = clampTo(c, 50, 75); s->swingGrid = d == G1_8 ? G1_8 : G1_16; s->loopFrom = clampTo(e, -1, b - 1); s->loopTo = clampTo(g, s->loopFrom, b - 1); s->loop = on != 0; }
       if (version == 1) s->tracks[0].padMute = muted & 0xFFFF;
     }
     else if (!strncmp(line, "end", 3)) end = true;
@@ -1799,7 +1844,8 @@ bool Groove::load(const char *path) {
     }
     else if (tr >= 0 && tr < MaxTracks && !strncmp(line, "clip ", 5)) {
       Clip c; long long from, to;
-      if (sscanf(line, "clip %d %d %lld %lld %d %d %f", &c.take, &c.tick, &from, &to, &c.in, &c.out, &c.gain) != 7 || c.take < 1 || c.tick < 0 || c.tick >= s->length() || from < 0 || to <= from || c.in < 0 || c.out < 0 || !(c.gain >= 0 && c.gain <= 16)) { bad = true; break; }
+      c.beat = 0;
+      if (sscanf(line, "clip %d %d %lld %lld %d %d %f %f", &c.take, &c.tick, &from, &to, &c.in, &c.out, &c.gain, &c.beat) < 7 || !(c.beat >= 0 && c.beat <= 10000) || c.take < 1 || c.tick < 0 || c.tick >= s->length() || from < 0 || to <= from || c.in < 0 || c.out < 0 || !(c.gain >= 0 && c.gain <= 16)) { bad = true; break; }
       c.from = from; c.to = to; s->tracks[tr].clips.push_back(c);
     }
     else if (tr >= 0 && sscanf(line, "p %d %d %f", &a, &b, &v) == 3) {
@@ -1987,7 +2033,7 @@ void Groove::clipTick(int frame, const Sequence &s, int tick) {
     const int slot = k.program - FirstAudio;
     for (size_t i = 0; i < k.clips.size() && k.clips[i].tick <= tick; i++) {
       const Clip &c = k.clips[i];
-      const int64_t skip = (int64_t)((tick - c.tick) * per + .5);
+      const int64_t skip = (int64_t)((tick - c.tick) * c.per(per) + .5);
       if (c.tick != tick && (!chase || skip >= c.length())) continue;
       playClip(frame, slot, &c, skip);
       slotTrack_[slot] = t; found[slot] = true;
@@ -2034,7 +2080,8 @@ int Groove::ahead(AudioWant *out, int max) {
       if (!isAudio(s.tracks[t].program)) continue;
       for (const Clip &c : s.tracks[t].clips) {
         if (c.tick >= b) break;
-        const int64_t from = (int64_t)((std::max(a, (double)c.tick) - c.tick) * per), to = std::min((int64_t)((b - c.tick) * per), c.length());
+        const double own = c.per(per);
+        const int64_t from = (int64_t)((std::max(a, (double)c.tick) - c.tick) * own), to = std::min((int64_t)((b - c.tick) * own), c.length());
         if (to > from && n < max) { const AudioWant w = {c.take, c.from + from, c.from + to}; out[n++] = w; }
       }
     }
@@ -2075,7 +2122,7 @@ int Groove::clips(ClipView *out, int max) {
   const std::vector<Clip> &c = trackNow().clips;
   const double per = samplesPerTick();
   int n = 0;
-  for (size_t i = 0; i < c.size() && n < max; i++) { ClipView v = {c[i], c[i].tick + c[i].length() / per}; if (i + 1 < c.size()) v.end = std::min(v.end, (double)c[i + 1].tick); out[n++] = v; }
+  for (size_t i = 0; i < c.size() && n < max; i++) { ClipView v = {c[i], c[i].tick + c[i].length() / c[i].per(per)}; if (i + 1 < c.size()) v.end = std::min(v.end, (double)c[i + 1].tick); out[n++] = v; }
   return n;
 }
 bool Groove::tapeView(ClipView &v) {
@@ -2102,7 +2149,7 @@ int Groove::clipCut(int tick) {
   std::vector<Clip> &v = trackNow().clips;
   const double per = samplesPerTick();
   for (size_t i = 0; i < v.size(); i++) {
-    const int64_t at = (int64_t)((tick - v[i].tick) * per + .5);
+    const int64_t at = (int64_t)((tick - v[i].tick) * v[i].per(per) + .5);
     if (tick <= v[i].tick || at >= v[i].length() || at < 32 || v[i].length() - at < 32) continue;
     mark();
     Clip b = v[i];
@@ -2124,7 +2171,7 @@ int Groove::clipEdit(int i, int f, int64_t d, float db) {
   Lock l(mutex_); CLIP(i);
   mark(70 + f);
   Clip c = v[i];
-  const double per = samplesPerTick();
+  const double now = samplesPerTick(), per = c.per(now);
   if (f == ClipStart) {                      // il suono resta fermo sulla griglia, cambia da dove si comincia a sentire
     int64_t ticks = (int64_t)(d >= 0 ? d / per + .5 : d / per - .5);
     if (!ticks) ticks = d > 0 ? 1 : -1;
@@ -2138,7 +2185,16 @@ int Groove::clipEdit(int i, int f, int64_t d, float db) {
   else if (f == ClipOut) c.out = (int)clampTo<int64_t>(c.out + d, 0, c.length() - c.in);
   else { const float was = c.gain > 1e-3f ? 20 * log10f(c.gain) : -48; const float now = clampTo(was + db, -48.0f, 12.0f); c.gain = now <= -47.9f ? 0 : powf(10, now / 20); }
   c.in = (int)std::min<int64_t>(c.in, c.length()); c.out = (int)std::min<int64_t>(c.out, c.length() - c.in);
-  v.erase(v.begin() + i); trackNow().lay(c, per);
+  v.erase(v.begin() + i); trackNow().lay(c, now);
+  clipsEdited();
+  return placeOf(v, c.tick);
+}
+int Groove::clipLock(int i, float beat) {
+  Lock l(mutex_); CLIP(i);
+  mark();
+  Clip c = v[i];
+  c.beat = beat > 0 ? clampTo(beat, 1.0f, 10000.0f) : 0;
+  v.erase(v.begin() + i); trackNow().lay(c, samplesPerTick());
   clipsEdited();
   return placeOf(v, c.tick);
 }
@@ -2400,6 +2456,12 @@ void Groove::process(int n, const Buffers &b, const ExtSync *sync) {
     const bool back = bouncing_;             // songLeave() ha gia' rimesso la sequenza di prima
     songLeave(); songRep_ = 0; stopTick_ = 0; rec_ = 0; step_.end();
     if (!back) songStep_ = 0, current_ = songReady() ? songs_[songIndex_].steps[0].seq : player_.sequence();
+    if (linked_) next_.play = 0;
+    handsOff();
+  }
+  else if (ran && !player_.playing()) {               // senza LOOP: arrivati in fondo ci si ferma, pronti a ripartire dall'inizio
+    for (int i = 0; i < Writers; i++) writer_[i].until = -1;
+    current_ = player_.sequence(); stopTick_ = 0; rec_ = 0; step_.end();
     if (linked_) next_.play = 0;
     handsOff();
   }

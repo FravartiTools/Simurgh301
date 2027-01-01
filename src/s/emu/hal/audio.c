@@ -14,6 +14,10 @@ static volatile int loadPercent = 0;
 static volatile uint32_t lateBlocks = 0;
 
 int Audio_loadNow(void) { return loadPercent; }   // per lo schermo
+// Un blocco in ritardo da solo non si sente: c'e' una scorta di due blocchi. Due di fila si', quindi si guarda la coppia peggiore
+static volatile int pairWorst = 0;
+int Audio_pairTake(void) { const int p = pairWorst; pairWorst = 0; return p; }
+unsigned Audio_lateNow(void) { return lateBlocks; }
 static void measure(Uint64 t0, Uint64 t1)
 {
   static double sum = 0, peak = 0;
@@ -21,6 +25,11 @@ static void measure(Uint64 t0, Uint64 t1)
   static uint32_t late = 0;
   double load = (double)(t1 - t0) / SDL_GetPerformanceFrequency() * globalConfig.sampleRate / FRAMELENGTH;
   sum += load;
+  static double before = 0;
+  const int pair = (int)(50 * (load + before) + 0.5);
+  before = load;
+  if (pair > pairWorst)
+    pairWorst = pair;
   if (load > peak)
     peak = load;
   if (load >= 1)

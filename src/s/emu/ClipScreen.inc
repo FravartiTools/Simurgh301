@@ -35,6 +35,7 @@
   void SeqScreen::audioService(Groove *g)
   {
     if (!reel) return;
+    audioLanded();
     const std::string e = reel->error();
     if (!e.empty()) printf("live: audio tracks: %s\n", e.c_str()), fflush(stdout), say("%s", e.c_str());
     if (reel->late() != audioLate && SDL_GetTicks() - audioLateAt > 5000)
@@ -127,7 +128,7 @@
   }
   bool SeqScreen::audioAction(Groove *g, int k)
   {
-    if (k < AuCut || k > AuFit || !isAudio(s.program)) return false;
+    if (k < AuCut || k > AuToPool || !isAudio(s.program)) return false;
     switch (k)
     {
     case AuCut:
@@ -142,6 +143,7 @@
     case AuPaste: { const int at = g->clipPaste(audioSnap(g, s.tick)); if (at < 0) say("COPY A SECTION FIRST"); else clipPick = at; break; }
     case AuImport: showSamples = false; setPage(Files); break;
     case AuPool: audioPool(g); break;
+    case AuToPool: audioLift(g); break;
     case AuFit: audioFit = !audioFit; break;
     case AuRename: keyboard = true, keyboardFor = 11, text = reel->label(s.program - FirstAudio); break;
     }
@@ -172,13 +174,51 @@
   {
     const smp::Sample *q = kit ? kit->sample(picked()) : 0;
     if (!q || !q->data) { say("CHOOSE A SAMPLE"); return; }
-    if (!q->edited && !q->file.empty()) { audioImport(g, q->file); return; }
+    const float beat = q->beat;                      // un sample bloccato arriva bloccato
+    auto lock = [&] { if (beat > 0 && clipPick >= 0) { const int at = g->clipLock(clipPick, beat); if (at >= 0) clipPick = at; } };
+    if (!q->edited && !q->file.empty()) { clipPick = -1; audioImport(g, q->file); lock(); return; }
     const std::string dir = reel->recordDir();
     mkdir(dir.c_str(), 0755);
     std::string stem = Projects::clean(q->name), to = dir + "/" + stem + ".wav";
     for (int n = 2; !access(to.c_str(), F_OK); n++) to = dir + "/" + stem + " " + std::to_string(n) + ".wav";
     if (!smp::writeWav(to, *q->data)) { say("CANNOT WRITE THE AUDIO FILE"); return; }
+    clipPick = -1;
     audioImport(g, to);
+    lock();
+  }
+  // La strada inversa: la sezione scelta, come si sente (tagli, livello, dissolvenze), copiata tra i sample del progetto
+  void SeqScreen::audioLift(Groove *g)
+  {
+    static ClipView v[1024];
+    const int n = g->clips(v, 1024);
+    if (!kit) return;
+    if (lift) { say("STILL COPYING THE LAST ONE"); return; }
+    if (clipPick < 0 && n == 1) clipPick = 0;
+    if (clipPick < 0 || clipPick >= n) { say("TOUCH A SECTION FIRST"); return; }
+    const Clip &c = v[clipPick].clip;
+    smp::Reel::Take t;
+    if (!reel->take(c.take, t) || t.missing) { say("FILE MISSING"); return; }
+    if (t.live) { say("WAIT: THE FILE IS NOT FINISHED YET"); return; }
+    if (c.length() * 4 * t.channels > (int64_t)kit->freeMemory()) { say("NOT ENOUGH MEMORY: CHOOSE A SHORTER SECTION"); return; }
+    lift.reset(new Lift);
+    lift->path = t.path, lift->name = reel->label(s.program - FirstAudio), lift->project = projects.current();
+    lift->beat = c.beat, lift->from = c.from, lift->to = c.to, lift->in = c.in, lift->out = c.out, lift->gain = c.gain;
+    auto run = [](void *p) -> void * { Lift &l = *(Lift *)p; l.data = smp::readPart(l.path, l.from, l.to, l.in, l.out, l.gain, l.error); l.done = true; return 0; };
+    if (pthread_create(&lift->thread, 0, run, lift.get())) { lift.reset(); say("CANNOT COPY NOW"); return; }
+    say("COPYING TO THE SAMPLES...");
+  }
+  void SeqScreen::audioLanded(bool wait)
+  {
+    if (!lift || (!lift->done && !wait)) return;
+    pthread_join(lift->thread, 0);
+    const std::unique_ptr<Lift> l(std::move(lift));
+    if (l->project != projects.current() || !kit) return;                          // intanto si e' aperto un altro progetto
+    if (!l->data) { say("%s", l->error.c_str()); return; }
+    const int id = kit->record(l->name, l->data, -1, -1);
+    if (l->beat > 0) kit->lockTempo(id, (float)(l->beat / 60.0 * l->data->frames / l->data->rate), 0, l->data->frames);      // bloccato resta bloccato
+    poolPick = (int)kit->state().samples.size() - 1, showSamples = true;           // e' gia' scelto: SAMPLES e TRIM si aprono li'
+    printf("live: audio tracks: %.1f s copied to the samples\n", l->data->frames / (double)l->data->rate), fflush(stdout);
+    say("IN SAMPLES: %s", kit->sample(id)->name.c_str());
   }
   // Tasti, jog e Q-Link quando la pagina e' AUDIO. Vero = non c'e' altro da fare
   bool SeqScreen::audioKeys(Groove *g, int j, int e, int pm, int copy, const int *q)
@@ -252,7 +292,7 @@
     if (phase == 2 && !moved && !s.playing && (f.b == 4 || f.b == 1)) g->locate(std::min(audioSnap(g, f.lastTick), g->barStart(s.bars) - 1));
     if (phase != 2 || !moved || f.a < 0 || f.a >= n) return;
     const Clip &c = v[f.a].clip;
-    const double per = g->perTick();
+    const double per = c.per(g->perTick());
     if (f.b == 1) { const int at = g->clipMove(f.a, audioSnap(g, std::max(0, c.tick + tickAt(x) - f.lastTick))); if (at >= 0) clipPick = at; }
     else if (f.b == 2) audioEdit(g, Groove::ClipStart, (int64_t)((audioSnap(g, tickAt(x)) - c.tick) * per), 0);
     else if (f.b == 3) audioEdit(g, Groove::ClipEnd, (int64_t)((audioSnap(g, tickAt(x)) - c.tick) * per) - c.length(), 0);
@@ -310,7 +350,7 @@
       if (held && held->a == i)                      // mentre si trascina si vede dove andrebbe
       {
         if (held->b == 1) { const int t = audioSnap(g, std::max(0, c.tick + tickAt(held->x) - held->lastTick)); end += t - c.tick, c.tick = t; }
-        else if (held->b == 2) { const int t = std::min(audioSnap(g, tickAt(held->x)), (int)end - 20); const int64_t d = std::max((int64_t)((t - c.tick) * per), -c.from); c.from += d, c.tick += (int)(d / per); }
+        else if (held->b == 2) { const int t = std::min(audioSnap(g, tickAt(held->x)), (int)end - 20); const double own = c.per(per); const int64_t d = std::max((int64_t)((t - c.tick) * own), -c.from); c.from += d, c.tick += (int)(d / own); }
         else end = std::max(audioSnap(g, tickAt(held->x)), c.tick + 20);
       }
       if (end <= viewFrom || c.tick >= viewTo) continue;
@@ -321,7 +361,7 @@
       smp::Reel::Take t;
       const bool known = reel->take(c.take, t);
       if (x1 - x0 > 60) label(x0 + 8, CY + 4, 14, on ? Ink : Text, rec ? "RECORDING" : !known || t.missing ? "FILE MISSING" : t.path.substr(t.path.rfind('/') + 1).c_str(), 0, x1 - x0 - 14);
-      const double wide = (viewTo - viewFrom) * per / GW;                  // campioni per pixel
+      const double wide = (viewTo - viewFrom) * c.per(per) / GW;                  // campioni per pixel
       for (int px = x0; px < x1; px += 2)
       {
         const double at = c.from + (px - xOf(c.tick)) * wide;
@@ -388,13 +428,14 @@
     {
       label(36, Y + 14, 17, Text, "Touch a section to choose it, drag it to move it, drag its edges to trim it. Two fingers zoom. SHIFT, or T.C. OFF: off the grid.");
       label(36, Y + 44, 17, Dim, "CUT divides at the cursor. The files on the drive never change: sections only point to them, and UNDO brings everything back.");
-      label(36, Y + 74, 17, Dim, "Sound keeps its own speed: it does not follow tempo changes. Choose the tempo before you record.");
+      label(36, Y + 74, 17, Dim, "Sound keeps its own speed when the tempo changes. With TEMPO LOCK the section you chose follows it, speed and pitch together.");
     }
+    if (some && c->beat > 0) snprintf(a, sizeof a, "TEMPO LOCK: %.1f BPM", c->beat), label(1248, Y + 74, 17, Amber, a, 2);
     const int made = reel->importing();
     if (made >= 0) snprintf(a, sizeof a, "CONVERTING THE FILE TO 48 kHz   %d%%", made), label(1248, Y + 100, 15, Amber, a, 2);
     else if (audioState == smp::Reel::Closing) label(1248, Y + 100, 15, Amber, "WRITING THE FILE...", 2);
-    static const char *names[] = {"CUT", "DELETE", "COPY", "PASTE", "RENAME", "MIXER", "AUTO", "IMPORT"};
-    static const bool lit[] = {false, false, false, false, false, false, false, false};
-    static const int codes[] = {AuCut, AuDelete, AuCopy, AuPaste, AuRename, AuMixer, AOpen, AuImport};
-    keys(names, lit, codes, 8);
+    static const char *names[] = {"CUT", "DELETE", "COPY", "PASTE", "RENAME", "MIXER", "AUTO", "IMPORT", "TO SAMPLES", "TEMPO LOCK"};
+    const bool lit[] = {false, false, false, false, false, false, false, false, false, some && c->beat > 0};
+    static const int codes[] = {AuCut, AuDelete, AuCopy, AuPaste, AuRename, AuMixer, AOpen, AuImport, AuToPool, TlOpen};
+    keys(names, lit, codes, 10);
   }

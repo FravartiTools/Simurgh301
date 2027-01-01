@@ -141,6 +141,12 @@ namespace smp
     fseeko(f, from, SEEK_SET);
     return true;
   }
+  bool AudioFile::skip(int64_t n)
+  {
+    if (n < 0 || at_ + n > frames || fseeko((FILE *)f_, (off_t)(n * width_ * all_), SEEK_CUR)) return false;
+    at_ += n;
+    return true;
+  }
   int AudioFile::read(float *o, int n)
   {
     const int width = width_, step = width * all_;
@@ -195,6 +201,35 @@ namespace smp
     d->root = f.root;
     if (f.loopKind && f.loop[0] >= 0 && f.loop[1] > f.loop[0] + 1 && f.loop[1] <= d->frames)
       d->loopKind = f.loopKind, d->loopFrom = f.loop[0], d->loopTo = f.loop[1];
+    d->measure();
+    return d;
+  }
+
+  std::shared_ptr<Data> readPart(const std::string &path, int64_t from, int64_t to, int in, int out, float gain, std::string &error)
+  {
+    std::shared_ptr<Data> none, d;
+    AudioFile f;
+    if (!f.open(path, error)) return none;
+    from = std::max<int64_t>(from, 0), to = std::min(to, f.frames);
+    const int64_t n = to - from;
+    if (n < 1) { error = "THERE IS NO SOUND HERE"; return none; }
+    if (n > (int64_t)MaxSeconds * f.rate) { error = "TOO LONG: 20 MINUTES IS THE LIMIT"; return none; }
+    if (!f.skip(from)) { error = "THE DISK DID NOT ANSWER"; return none; }
+    try { d.reset(new Data(f.channels, f.rate, (int)n)); }
+    catch (const std::bad_alloc &) { error = "NOT ENOUGH MEMORY"; return none; }
+    for (int i = 0; i < n;)
+    {
+      const int got = f.read(d->at(i), (int)std::min<int64_t>(4096, n - i));
+      if (got < 1) { error = "THE DISK DID NOT ANSWER"; return none; }
+      for (int k = i; k < i + got; k++)
+      {
+        float g = gain;
+        if (k < in) { const float t = (float)k / in; g *= t * t * (3 - 2 * t); }              // come Reel::play
+        if (n - k < out) { const float t = (float)(n - k) / out; g *= t * t * (3 - 2 * t); }
+        for (int c = 0; c < f.channels; c++) d->at(k)[c] *= g;
+      }
+      i += got;
+    }
     d->measure();
     return d;
   }

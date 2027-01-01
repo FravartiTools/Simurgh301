@@ -14,6 +14,7 @@ namespace emu
   public:
     void start();
     void stop();                                   // spegne le note e chiude
+    void keyboard(const uint8_t *m, int n);        // la tastiera della macchina: arriva dal pannello, entra come una porta
     static std::string describe();                 // per il log: schede, porte, USB verso il computer, rete
 
   private:
@@ -23,6 +24,7 @@ namespace emu
     midi::Hub *hub = 0;
     pthread_mutex_t mutex = PTHREAD_MUTEX_INITIALIZER;   // la lista; chi suona la tiene per pochi microsecondi
     std::vector<Port *> ports;
+    std::deque<uint8_t> keys;                      // con il mutex
     std::atomic<bool> running{false};
     pthread_t io, watch;
     bool hasIo = false, hasWatch = false;

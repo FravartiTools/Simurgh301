@@ -231,6 +231,7 @@ namespace fog
 
   // ------------------------------------------------------------------ thread audio: decidere
 
+  static_assert((int)BendNow == (int)seq::FoggBend, "la rotella arriva da Groove::bendTarget");
   void Synth::automate(const seq::ParamHit *h, int n)
   {
     for (int i = 0; i < n; i++)
@@ -409,6 +410,7 @@ namespace fog
     const bool back = r3 < p[Reverse];
     Grain &g = q.grain[q.grains++];
     g.pos = (int64_t)((back ? x + span : x) * 4294967296.0), g.step = (int64_t)((back ? -speed : speed) * 4294967296.0);
+    g.bend = (p[BendNow] * 2 - 1) * p[BendRange], g.flat = (back ? -speed : speed) * exp2f(-g.bend / 12);
     g.from = frame, g.left = g.total = len;
     g.window = tables.window[(int)lrintf(p[Shape] * Shapes)];
     // Tanti grani insieme, ognuno piu' piano: se sono tutti uguali si sommano di piu'
@@ -501,12 +503,18 @@ namespace fog
     }
     float s[2][MaxFrames];
     memset(s[0] + a, 0, sizeof(float) * (b - a)), memset(s[1] + a, 0, sizeof(float) * (b - a));
-    const float *raw = d.at(0);
+    const float *raw = d.at(0), bend = (p[BendNow] * 2 - 1) * p[BendRange];
     for (int k = q.grains; k-- > 0;)
     {
       Grain &g = q.grain[k];
       int f = std::max(g.from, a);
       const float per = (float)Points / g.total;
+      if (g.bend != bend && g.left)                  // la rotella piega anche i grani gia' nati, mai oltre i bordi del sample
+      {
+        g.bend = bend;
+        const double one = 4294967296.0, to = g.flat * exp2f(bend / 12), at = g.pos / one;
+        g.step = (int64_t)(std::min(std::max(to, -std::max(at, 0.0) / g.left), std::max(d.frames - 1 - at, 0.0) / g.left) * one);
+      }
       while (f < b && g.left)
       {
         const int n = std::min(8, std::min(b - f, g.left));

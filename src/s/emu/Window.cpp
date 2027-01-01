@@ -239,7 +239,7 @@ namespace emu
       static std::string gauged;
       if (gauge::report(gauged)) fputs(gauged.c_str(), stdout), fflush(stdout);
       // Costo del disegno, nel log ogni 30 secondi
-      static const char *names[SeqScreen::NPages] = {"MAIN", "GRID", "MUTE", "SEQ", "EDIT", "ER-301", "MENU", "T.C.", "PADS", "PROJECT", "BARS", "MIXER", "PROGRAM", "TRIM", "SAMPLES", "RECORD", "PROGRAMS", "MIDI", "AUTO", "SCALE", "SONG", "EFFECTS", "ANALYZE", "LIST", "ARP", "AUTOSAMPLE", "MAPPING", "CV TEST", "ABOUT"};
+      static const char *names[SeqScreen::NPages] = {"MAIN", "GRID", "MUTE", "SEQ", "EDIT", "ER-301", "MENU", "T.C.", "PADS", "PROJECT", "BARS", "MIXER", "PROGRAM", "TRIM", "SAMPLES", "RECORD", "PROGRAMS", "MIDI", "AUTO", "SCALE", "SONG", "EFFECTS", "ANALYZE", "LIST", "ARP", "AUTOSAMPLE", "MAPPING", "CV TEST", "ABOUT", "FIND SCALE", "STEMS"};
       static double worst[SeqScreen::NPages], sum[SeqScreen::NPages];
       static int count[SeqScreen::NPages], frames = 0;
       const int pg = live->screen.page();

@@ -14,15 +14,16 @@ void Track::insert(const Event &e) {
 size_t Track::firstAt(int t) const {
   return std::lower_bound(events.begin(), events.end(), t, tickLess) - events.begin();
 }
+double Clip::one = 48000 * 60.0 / PPQ;
 void Track::lay(Clip c, double per) {
-  const double a = c.tick, b = a + c.length() / per;
+  const double a = c.tick, b = a + c.length() / c.per(per);
   for (size_t i = clips.size(); i-- > 0;) {
     Clip &o = clips[i];
-    const double oa = o.tick, ob = oa + o.length() / per;
+    const double own = o.per(per), oa = o.tick, ob = oa + o.length() / own;
     if (ob <= a + 1e-6 || oa >= b - 1e-6) continue;
     Clip left = o, right = o;
-    left.to = o.from + (int64_t)((a - oa) * per + .5); left.out = 0;
-    right.tick = (int)std::ceil(b - 1e-6); right.from = o.from + (int64_t)((right.tick - oa) * per + .5); right.in = 0;
+    left.to = o.from + (int64_t)((a - oa) * own + .5); left.out = 0;
+    right.tick = (int)std::ceil(b - 1e-6); right.from = o.from + (int64_t)((right.tick - oa) * own + .5); right.in = 0;
     const bool l = oa < a && left.length() > 32, r = ob > b && right.length() > 32;
     if (l) { o = left; if (r) clips.push_back(right); }
     else if (r) o = right;
@@ -170,7 +171,7 @@ int Sequence::unwarpBy(int t, int swing, int g) const {
   return starts_[b] + base + (x < m ? x * g / m : g + (x - m) * g / (pair - m));
 }
 bool Sequence::loopRange(int &a, int &b) const {
-  if (loopFrom < 0) return false;
+  if (!loop || loopFrom < 0) return false;
   int f = std::min(loopFrom, barCount() - 1), t = std::min(std::max(loopTo, f), barCount() - 1);
   a = starts_[f]; b = starts_[t + 1];
   return true;

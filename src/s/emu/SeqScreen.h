@@ -3,6 +3,8 @@
 #pragma once
 #include <SDL2/SDL.h>
 #include <atomic>
+#include <memory>
+#include <pthread.h>
 #include <string>
 #include <vector>
 #include <od/groove/Groove.h>
@@ -16,6 +18,7 @@
 #include <od/mixer/Probe.h>
 #include <od/sampler/Recorder.h>
 #include <od/scale/Scale.h>
+#include <od/scale/Finder.h>
 
 namespace emu
 {
@@ -24,12 +27,14 @@ namespace emu
   class SeqScreen
   {
   public:
-    enum Page { Main, Grid, Mute, Seqs, Edit, Er301, Menu, Tc, Pads, Proj, BarsPg, Mix, Prog, Trim, Files, Rec, Lib, Midi, Auto, Scale, Song, Fx, Look, List, Arp, Samp, Maps, CvPg, About, NPages };
+    enum Page { Main, Grid, Mute, Seqs, Edit, Er301, Menu, Tc, Pads, Proj, BarsPg, Mix, Prog, Trim, Files, Rec, Lib, Midi, Auto, Scale, Song, Fx, Look, List, Arp, Samp, Maps, CvPg, About, Find, Stems, NPages };
     Page page() const { return (Page)current.load(); }
 
     // dal thread del pannello
     std::atomic<int> jog{0}, push{0}, goMain{0}, goMenu{0}, qlink[4], shift{0};
     std::atomic<int> plus{0}, copyKey{0}, menuPad{0};
+    void tell(const char *t, int v) { told = t, toldValue = v; }                // dal thread del pannello: un avviso con un numero
+    std::atomic<const char *> told{0}; std::atomic<int> toldValue{0};
     std::atomic<int> goPage{0}, deleteKey{0}, trackStep{0};   // goPage = pagina + 1: i modelli con piu' tasti ci arrivano diretti
     PadFeel feel;
     std::atomic<int> undoKey{0}, stopKey{0}, bank{0};
@@ -40,6 +45,9 @@ namespace emu
     void openKit(const std::string &dir);
     void openReel(const std::string &dir);            // tracce AUDIO
     void saveReel();
+    void huntStop();                                 // si esce: FIND SCALE smette
+    void stemStop();                                 // e STEMS anche
+    void audioLanded(bool wait = false);             // wait: si sta uscendo, si finisce la copia
     void openBezier(const std::string &dir);          // BEZIER
     void saveBezier();
     void openFogg(const std::string &dir);            // FOGG
@@ -76,9 +84,9 @@ namespace emu
     const std::vector<SDL_Rect> &draw(Window *w, SDL_Surface *target);   // rende le zone cambiate
 
   private:
-    enum Focus { FTrack, FSeq, FBpm, FBars, FNum, FDen, FLoopA, FLoopB, FTc, FSwing, FClick, FCount, FOctave, FProgram, FWhen, FFrom, FDstSeq, FDstTrack, FAmount, FStrength, FZoom, FScope, FBarA, FBarB, FQGrid, FQSwing, FQShift, FThreshold, FSense, FFeel, FProj, FCopyFrom, FCopyTo, FAfter, FCopies, FEmpty, FMixIn, FMixOut, FType, FNone };
+    enum Focus { FTrack, FSeq, FBpm, FBars, FBarAt, FNum, FDen, FLoopA, FLoopB, FTc, FSwing, FClick, FCount, FOctave, FProgram, FWhen, FFrom, FDstSeq, FDstTrack, FAmount, FStrength, FZoom, FScope, FBarA, FBarB, FQGrid, FQSwing, FQShift, FThreshold, FSense, FFeel, FProj, FCopyFrom, FCopyTo, FAfter, FCopies, FEmpty, FMixIn, FMixOut, FType, FNone };
     struct Hit { SDL_Rect r; int kind, a, b; };
-    enum Kind { Tab, Field, Key, Row, MuteBox, SoloBox, Tile, Action, ErButton, ErToggle, Curve, GridArea, LaneArea, LaneField, LabelArea, KeyChar, LoopBtn, Bank, MenuTile, ProjRow, Answer, NoteDrag, Strip, BarMap, MixFader, MixPan, MixPick, MixMute, MixSolo, MixPre, MixView, MixField, GridPinch, AutoArea, AutoCard, AutoRow, AutoChip, ScaleRowHit, SongRow, SongTile, PickTile, FxSlotHit, FxCurveHit, StepRow, StepHead, StepBar, KeyMap, ClipArea, BezCell, FogWave, PadBox, Wave, WaveMap, FileRow, KeyArea, MidiPad };
+    enum Kind { Tab, Field, Key, Row, MuteBox, SoloBox, Tile, Action, ErButton, ErToggle, Curve, GridArea, LaneArea, LaneField, LabelArea, KeyChar, LoopBtn, Bank, MenuTile, ProjRow, Answer, NoteDrag, Strip, BarMap, SigPick, MixFader, MixPan, MixPick, MixMute, MixSolo, MixPre, MixView, MixField, GridPinch, AutoArea, AutoCard, AutoRow, AutoChip, ScaleRowHit, SongRow, SongTile, PickTile, FxSlotHit, FxCurveHit, StepRow, StepHead, StepBar, KeyMap, ClipArea, BezCell, FogWave, PadBox, Wave, WaveMap, FileRow, KeyArea, MidiPad };
     struct Finger { bool on; int kind, a, b, x0, y0, x, y, lastTick, lastId; bool add; float v0; };
 
     std::atomic<int> current{0};
@@ -87,7 +95,7 @@ namespace emu
     int dstSeq = 1, dstTrack = 1, amount = 1, strength = 100;
     int scope = 1, barA = 0, barB = 0, qGrid = 4, qSwing = 50, qSwingGrid = 240, qShift = 0;   // correzione delle note
     int menuFrom = Main, confirm = 0, projPick = 0, projFirst = 0;
-    int cFrom = 0, cTo = 0, after = 1, copies = 1, empties = 1;                                // pagina BARS
+    int cFrom = 0, cTo = 0, after = 1, copies = 1, empties = 1; seq::TimeSig sigNow; int sigFor = -1;                                // pagina BARS
     int mixView = 0, mixParam = 0, mixSel = 0, mixTap = -1; uint32_t mixTapAt = 0;             // pagina MIXER
     float meter[mix::Strips][2] = {{0}};
     int look = 0; bool leaving = false;
@@ -288,10 +296,21 @@ namespace emu
     void drawFogg(seq::Groove *g);
     // Tracce AUDIO (ClipScreen.inc)
     enum { FAudIn = 3960, FAudMode, FAudGain, FAudMon, FAudOut, FAudLate, FAudZoom, FClipStart, FClipEnd, FClipIn, FClipOut, FClipGain, FAudEnd };
-    enum { AuCut = 6700, AuDelete, AuCopy, AuPaste, AuRename, AuMixer, AuImport, AuPool, AuFit };
+    enum { AuCut = 6700, AuDelete, AuCopy, AuPaste, AuRename, AuMixer, AuImport, AuPool, AuFit, AuToPool };
     bool audioFit = false;                           // importando, la sequenza si allunga se serve
     void audioImport(seq::Groove *g, const std::string &path);
     void audioPool(seq::Groove *g);
+    // Una sezione che diventa un sample del progetto: si legge dal disco in un thread a parte
+    struct Lift
+    {
+      std::string path, name, project, error;
+      float beat = 0; int64_t from, to; int in, out; float gain;
+      std::shared_ptr<smp::Data> data;
+      std::atomic<bool> done{false};
+      pthread_t thread;
+    };
+    std::unique_ptr<Lift> lift;
+    void audioLift(seq::Groove *g);
     smp::Reel *reel = 0;
     std::string reelDir, reelFile;
     int clipPick = -1, audioZoom = 2, audioLate = 0, audioState = 0; uint32_t audioLateAt = 0;
@@ -405,6 +424,61 @@ namespace emu
     bool songChange(seq::Groove *g, int field, int d);
     bool songAction(seq::Groove *g, int key);
     void drawSong(seq::Groove *g);
+    // STEMS (StemsScreen.inc)
+    enum { SmOpen = 7700, SmTrim, SmStop, SmStart, SmBack, SmAgain, SmAll, SmTogether, SmSamples, SmProgram, SmKeep = 7720, SmHear = 7730, SmEnd = 7740 };
+    enum Pace { Full, Light, Gentle, Held };         // tutti i core liberi, uno solo, uno solo a meta' tempo, fermo
+    struct Stem
+    {
+      smp::DataRef data, out[4]; int from = 0, to = 0;
+      std::string error; double seconds = 0, spent[4] = {0, 0, 0, 0}; unsigned late = 0, gaps = 0; int waits = 0, worst = 0;
+      std::atomic<float> done{0};
+      std::atomic<int> pace{0}, pair{0};
+      std::atomic<double> held{0};                   // da quando aspetta; 0 = lavora
+      std::atomic<bool> stop{false}, over{false};
+      pthread_t thread;
+    };
+    struct StemWish { smp::DataRef data; int id = 0, from = 0, to = 0, kind = 0, at = 0; float beat = 0; std::string name; };
+    std::unique_ptr<Stem> stem;
+    StemWish stemWish, stemHas;                      // cosa si sta per dividere; da dove viene il risultato
+    smp::DataRef stemIn, stemOut[4], stemOld[5], stemMix; int stemFrom = 0, stemTo = 0, stemHearing = 0;
+    bool stemAsk = true, stemOne = false, stemKeep[4] = {true, true, true, true};
+    float stemLevel[4] = {0, 0, 0, 0}; uint32_t stemAt = 0; std::string stemError; std::vector<SDL_Point> stemWave[4];
+    static void *stemRun(void *p);
+    bool stemNews = false;                           // pronti, ma nessuno li ha ancora guardati
+    double stemShown() const; bool stemHeldLong() const;
+    void stemOpen(); void stemStart(); void stemService(); void stemHear(int mask);
+    std::shared_ptr<smp::Data> stemSum(int mask) const;
+    bool stemAction(seq::Groove *g, int k); void drawStems(seq::Groove *g);
+    // FIND SCALE (FindScreen.inc)
+    enum { FFindList = 4770 };
+    enum { FTempoBeats = 4771 };                     // TEMPO LOCK (emu/TempoScreen.inc)
+    enum { TlOpen = 7620, TlCancel, TlOff, TlLess, TlMore, TlHalf, TlTwice, TlLock, TlNow, TlPick = 7630, TlEnd = 7640 };
+    bool tempoAsk = false; float tempoBeats = 4;
+    bool tempoAction(seq::Groove *g, int k); bool tempoChange(int field, int d); void drawTempo(seq::Groove *g);
+    bool tempoWhat(seq::Groove *g, std::string &name, double &sec, float &locked);      // il sample di TRIM, o il pezzo scelto di una traccia AUDIO
+    enum { FnOpen = 7500, FnTrim, FnStop, FnAgain, FnHear, FnTonic, FnOut, FnUse, FnSave, FnLike = 7520, FnRow = 7540, FnEnd = 7610 };
+    struct Hunt
+    {
+      smp::DataRef data; int from = 0, to = 0;
+      tune::Found out; double seconds = 0;
+      std::atomic<int> percent{0};
+      std::atomic<bool> stop{false}, done{false};
+      pthread_t thread;
+    };
+    std::unique_ptr<Hunt> hunt;
+    tune::Found found; std::vector<tune::Match> alike;
+    std::string foundName; double foundLength = 0; int foundPick = 0, foundNext = 0;
+    smp::DataRef foundIn, foundTone[4]; int foundFrom = 0, foundTo = 0;      // da dove viene il risultato; le ultime note fatte sentire
+    static void *huntRun(void *p);
+    void huntStart(bool again = false);
+    void huntService();
+    void foundHear(const std::vector<double> &hz);
+    std::string tonicName() const;
+    void foundUse(seq::Groove *g, const tune::Scale &q);
+    void foundSave();
+    bool findAction(seq::Groove *g, int key);
+    bool findChange(int field, int d);
+    void drawFind(seq::Groove *g);
     // Scale (ScaleScreen.inc)
     enum { FScaleList = 3400, FScaleRoot, FScaleFine, FScaleKeys, FScaleOrder, FScaleRepeat, FScaleBend, FScaleRange, FScaleEnd };
     enum { ScOpen = 5300, ScBuiltin, ScFolder, ScDisks, ScUp, ScSearch, ScReset, ScBefore, ScAll, ScProject, ScOwn };

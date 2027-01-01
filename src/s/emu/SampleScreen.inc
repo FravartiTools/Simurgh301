@@ -247,7 +247,6 @@
       return;
     g->state(s);
     bank = s.bank;
-    engine->setTempo(s.bpm);
     if (page() == Prog && progTab == TLayers && focus >= FLay && focus < FLay + 10 * smp::Layers)
       curLayer = (focus - FLay) / 10;
     if (int u = undoKey.exchange(0))
@@ -2173,6 +2172,18 @@
     drawWave();
     int x0 = 0, x1 = 0;
     const bool have = trimRegion(x0, x1);
+    if (!chopping)
+    {
+      const bool on = q && q->beat > 0;
+      fill(1090, 60, 174, 44, on ? Amber : Panel2);
+      if (on)
+      {
+        snprintf(a, sizeof a, "%.1f BPM", q->beat);
+        label(1177, 63, 13, Ink, "TEMPO LOCK", 1), label(1177, 80, 18, Ink, a, 1);
+      }
+      else label(1177, 72, 17, d ? Text : Dim, "TEMPO LOCK", 1);
+      hot(1086, 56, 182, 52, Action, TlOpen);
+    }
     const double rate = d ? d->rate : 1;
     const std::string sa = have ? timeText(x0 / rate) + "   " + std::to_string(x0) : "-", sb = have ? timeText(x1 / rate) + "   " + std::to_string(x1) : "-";
     const int Y = 486;
@@ -2196,9 +2207,9 @@
       button(1122, Y, 142, 60, "PLAY", SPlay, Green);
       label(16, 568, 16, Amber, "EDIT THE AUDIO");
       label(170, 569, 15, Dim, "Always on a copy kept in the project: the original file never changes. Pads with the same sample follow, except for CROP.");
-      struct { const char *t; int k; } ed[] = {{"CROP", SCrop}, {"NORMALIZE", SNormalize}, {"REVERSE", SFlip}, {"MONO: L + R", SMonoSum}, {"MONO: LEFT", SMonoL}, {"MONO: RIGHT", SMonoR}, {"DUPLICATE", SDuplicate}};
-      for (int i = 0; i < 7; i++)
-        button(16 + i * 179, 594, 174, 56, ed[i].t, ed[i].k, d ? Panel2 : Panel);
+      struct { const char *t; int k; } ed[] = {{"CROP", SCrop}, {"NORMALIZE", SNormalize}, {"REVERSE", SFlip}, {"MONO: L+R", SMonoSum}, {"MONO: L", SMonoL}, {"MONO: R", SMonoR}, {"DUPLICATE", SDuplicate}, {"FIND SCALE", FnOpen}, {"STEMS", SmOpen}};
+      for (int i = 0; i < 9; i++)
+        button(16 + i * 139, 594, i < 8 ? 133 : 136, 56, ed[i].t, ed[i].k, d ? Panel2 : Panel);
       int x = 16;
       if (trimPool && hasProg())
       {

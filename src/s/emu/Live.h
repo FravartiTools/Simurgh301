@@ -2,6 +2,7 @@
 // Attivo solo con ER301_LIVE=1. Parla con il kernel tramite interfacce standard.
 #pragma once
 #include "Lights.h"
+#include "ForceKeys.h"
 #include <SDL2/SDL.h>
 #include <cstdint>
 #include <vector>
@@ -87,6 +88,9 @@ namespace emu
     int padTurn = 0;
     std::string padsFile, themeFile, mixerFile, midiFile, midiSetup;
     MidiPorts midiPorts;
+    void mainVolume(int v); int knobAt = -1; std::string volumeFile;     // Key 37: manopola del volume
+    void keyboard(uint8_t status, uint8_t a, uint8_t b);   // Key 37: tasti e leve
+    int keyOctave = 0; uint8_t keySent[128] = {0};          // ottave; la nota mandata per ogni tasto giu', + 1
     uint32_t exitAt = 0;
     void saveTheme();
     void saveMixer();

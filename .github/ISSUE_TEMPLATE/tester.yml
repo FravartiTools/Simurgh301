@@ -6,7 +6,7 @@ body:
     id: model
     attributes:
       label: Your MPC
-      options: [MPC X, MPC X SE, MPC One, MPC One+, MPC Live II, MPC Live (mk1)]
+      options: [MPC X, MPC X SE, MPC One, MPC One+, MPC Key 37, MPC Live II, MPC Live (mk1)]
     validations: {required: true}
   - type: checkboxes
     id: ok
@@ -23,4 +23,4 @@ body:
     id: notes
     attributes:
       label: Notes and log
-      description: What is wrong or missing. Drag here simurgh301.log - it lists the names of your drives, samples and MIDI devices, and this page is public.
+      description: What is wrong or missing. Drag here simurgh301.log - it lists the names of your projects, samples and MIDI devices, and this page is public.

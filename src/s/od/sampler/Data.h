@@ -33,6 +33,7 @@ namespace smp
     AudioFile() {}
     ~AudioFile();
     bool open(const std::string &path, std::string &error);
+    bool skip(int64_t n);                          // avanti di n fotogrammi, senza leggerli
     int read(float *out, int n);                   // fotogrammi letti, intrecciati; 0 = finito o disco che non risponde
   private:
     AudioFile(const AudioFile &);
@@ -40,6 +41,8 @@ namespace smp
     std::vector<uint8_t> buf_;
   };
   std::shared_ptr<Data> readAudio(const std::string &path, std::string &error);   // WAV e AIFF
+  // Un tratto di un file, come lo suona una traccia AUDIO: livello e dissolvenze (in fotogrammi) compresi
+  std::shared_ptr<Data> readPart(const std::string &path, int64_t from, int64_t to, int in, int out, float gain, std::string &error);
   bool writeWav(const std::string &path, const Data &d);                          // 24 bit, mai a meta'
   bool isAudio(const std::string &name);
 }

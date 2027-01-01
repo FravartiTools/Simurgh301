@@ -39,10 +39,11 @@ namespace smp
     std::string name, file;                        // file "" = esiste solo in memoria
     bool edited, missing;
     float fade;
+    float beat, beats;                             // TEMPO LOCK: il BPM che il sample ha da solo (0 = libero), e i quarti contati per saperlo
     int start, end, loop, loopAt;                  // parte scelta nel pool; un pad la eredita quando riceve il sample
     DataRef data;                                  // 0 = in lettura, o mancante
     std::vector<Slice> slices;
-    Sample() : edited(false), missing(false), fade(0), start(0), end(-1), loop(0), loopAt(0) {}
+    Sample() : edited(false), missing(false), fade(0), beat(0), beats(0), start(0), end(-1), loop(0), loopAt(0) {}
   };
   struct State { std::map<int, Sample> samples; std::vector<Program> programs; int next; int grain[seq::FoggPrograms]; };   // grain: il sample di ogni program FOGG, 0 = nessuno
 
@@ -94,6 +95,7 @@ namespace smp
     void setSlice(int program, int pad, int slice, int l = 0);
     void setRegion(int program, int pad, int start, int end, int l = 0);   // della slice, se il layer ne suona una
     void setSampleRegion(int id, int start, int end);
+    void lockTempo(int id, float beats, int from, int to);    // da from a to ci sono tanti quarti; 0 = di nuovo libero
     void renameSample(int id, const std::string &name);
     void removeSample(int id);                     // anche dai pad che lo usano
     void clearPad(int program, int pad);
@@ -136,6 +138,7 @@ namespace smp
     bool edit(int id, int what, int from, int to, std::string &error, int program = -1, int pad = -1, int *made = 0, int l = 0);
     int duplicate(int id);
     int removeUnused();
+    void parts(const std::vector<std::pair<std::string, DataRef>> &v, int loop, int loopAt, float beat, int program);   // STEMS: sample nuovi, e volendo i primi pad di un program; un solo passo di UNDO
     int record(const std::string &name, const DataRef &d, int program, int pad);   // una registrazione; pad -1 = solo nel progetto
     size_t freeMemory() const;
 

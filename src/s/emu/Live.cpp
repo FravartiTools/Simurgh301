@@ -32,6 +32,7 @@ int Live::takeEncoder() { return 0; } bool Live::takeShift(bool &) { return fals
 #include <od/midi/Rack.h>
 #include <algorithm>
 #include <string>
+extern "C" void LiveAudio_volume(float g);
 
 #define SAY(...) do { printf("live: " __VA_ARGS__); printf("\n"); fflush(stdout); } while (0)
 
@@ -493,6 +494,7 @@ namespace emu
 
   void Live::pad(int i, int r, int g, int b)
   {
+    if (Model::here().force()) i = force::light(i);
     const uint8_t m[] = {0xF0, 0x47, 0x7F, (uint8_t)productId, 0x65, 0x00, 0x04, (uint8_t)i, (uint8_t)r, (uint8_t)g, (uint8_t)b, 0xF7};
     queue.insert(queue.end(), m, m + sizeof(m));
   }
@@ -513,6 +515,12 @@ namespace emu
     queue.insert(queue.end(), ask, ask + sizeof(ask));
     if (Model::here().knobs == 16)
       labels();
+    if (Model::here().force())                       // l'app MPC li lascia accesi: quelli che non usiamo si spengono
+      for (int i = 0; i < 64; i++)
+      {
+        const uint8_t off[] = {0xF0, 0x47, 0x7F, (uint8_t)productId, 0x65, 0x00, 0x04, (uint8_t)i, 0, 0, 0, 0xF7};
+        queue.insert(queue.end(), off, off + sizeof off);
+      }
     for (int i = 0; i < 16; i++)
       ledPad[i] = 0xFFFFFFFF;
     buttons.forget(), starting = true;
@@ -536,7 +544,13 @@ namespace emu
   }
 
   // Nel log solo i tasti (premuti) e i messaggi di sistema
-  static bool kindToLog(const uint8_t *m, int n) { return (m[0] == 0x90 && n > 2 && m[2]) || m[0] == 0xF0; }
+  static bool kindToLog(const uint8_t *m, int n)
+  {
+    static int knob = 0, keys[2] = {0};
+    if (m[0] == 0xF0 && n > 4 && m[4] == 0x5B) return knob++ < 3;                                    // manopola del volume
+    if ((m[0] == 0x99 || m[0] == 0x9F || m[0] == 0xBF || m[0] == 0xEF) && n > 2) return keys[m[0] != 0x99]++ < 6;    // i primi di pad e tastiera
+    return (m[0] == 0x90 && n > 2 && m[2]) || m[0] == 0xF0;
+  }
 
   void Live::message(Port &p, const uint8_t *m, int n)
   {
@@ -552,6 +566,7 @@ namespace emu
       state = s;
       return;
     }
+    if (n >= 9 && m[0] == 0xF0 && m[1] == 0x47 && m[4] == 0x5B && Model::here().key37()) mainVolume(m[7]), screen.tell("MAIN VOLUME %d%%", (knobAt * 100 + 63) / 127);
     if (n >= 40 && m[0] == 0xF0 && m[1] == 0x47 && m[4] == 0x5A)
     {
       auto word = [&](int at) { return m[7 + at] << 12 | m[8 + at] << 8 | m[9 + at] << 4 | m[10 + at]; };
@@ -577,6 +592,15 @@ namespace emu
     if (n < 3)
       return;
     int kind = m[0] & 0xF0, chan = m[0] & 0x0F;
+    static const uint8_t notes[16] = {37, 36, 42, 82, 40, 38, 46, 44, 48, 47, 45, 43, 49, 55, 51, 53};
+    uint8_t mpc[3] = {m[0], m[1], m[2]};
+    if (Model::here().force() && (kind == 0x90 || kind == 0x80))
+    {
+      const int pad = force::pad(m[1]), to = chan != 9 ? force::toMpc(m[1]) : pad < 0 ? -1 : notes[pad];
+      if (to < 0) return;
+      mpc[1] = to, m = mpc;
+    }
+    if (chan == 15 && Model::here().key37()) { keyboard(m[0], m[1], m[2]); return; }
     seq::Groove *g = od::GrooveTask::current();
     if (kind == 0xB0 && chan == 0)
     {
@@ -594,7 +618,6 @@ namespace emu
       return;
     if (chan == 9)
     {
-      static const uint8_t notes[16] = {37, 36, 42, 82, 40, 38, 46, 44, 48, 47, 45, 43, 49, 55, 51, 53};
       for (int i = 0; i < 16; i++)
         if (notes[i] == m[1] && g)
         {
@@ -651,6 +674,22 @@ namespace emu
     // Gli altri modelli hanno piu' tasti (elenco dall'SDK di Akai): portano dritti alle pagine
     const bool live2 = Model::here().id == 0x47, one = Model::here().id == 0x46 || Model::here().id == 0x56;
     int to = -1;
+    if (Model::here().key37())
+    {
+      switch (m[1])
+      {
+      case 0x07: keyOctave = shiftHeld ? 0 : std::max(keyOctave - 1, -4); screen.tell("KEYBOARD: OCTAVE %+d", keyOctave); return;
+      case 0x0A: keyOctave = shiftHeld ? 0 : std::min(keyOctave + 1, 3); screen.tell("KEYBOARD: OCTAVE %+d", keyOctave); return;
+      case 0x70: g->addClick(1); return;                                          // METRONOME
+      case 0x2A: screen.goPage = SeqScreen::Proj + 1; return;                     // SAVE
+      case 0x0C: screen.goPage = SeqScreen::Tc + 1; return;
+      case 0x75: screen.goPage = SeqScreen::Grid + 1; return;
+      case 0x76: case 0x77: screen.goPage = SeqScreen::Arp + 1; return;           // ARP, LATCH
+      case 0x78: screen.goPage = SeqScreen::Scale + 1; return;                    // KEYBOARD CONTROL
+      case 0x79: screen.goPage = SeqScreen::Lib + 1; return;                      // SOUNDS
+      case 0x08: case 0x04: case 0x44: case 0x45: case 0x46: case 0x47: case 0x48: case 0x7D: return;
+      }
+    }
     switch (m[1])
     {
     case 0x02: to = SeqScreen::Prog; break;                       // PROGRAM EDIT
@@ -676,6 +715,30 @@ namespace emu
       screen.goPage = to + 1;
   }
 
+  // All'avvio non si sa dov'e' la manopola: vale l'ultima posizione vista, ma mai oltre la meta'. Appena si muove comanda lei
+  void Live::mainVolume(int v)
+  {
+    knobAt = std::min(std::max(v, 0), 127);
+    const float x = knobAt / 127.0f;
+    LiveAudio_volume(x * x * x);
+  }
+  // La tastiera entra nel MIDI come una porta sua: note, leve, registrazione e MIDI LEARN sono quelli di ogni altra tastiera
+  void Live::keyboard(uint8_t status, uint8_t a, uint8_t b)
+  {
+    const int kind = status & 0xF0;
+    a &= 127, b &= 127;
+    if (kind == 0x90 || kind == 0x80)
+    {
+      const bool on = kind == 0x90 && b;
+      if (!on && !keySent[a]) return;
+      const int note = on ? a + 12 * keyOctave : keySent[a] - 1;      // un tasto tenuto finisce la sua nota, anche se intanto si cambia ottava
+      if (note < 0 || note > 127) return;
+      keySent[a] = on ? note + 1 : 0;
+      a = note, status = on ? 0x90 : 0x80;
+    }
+    const uint8_t m[] = {(uint8_t)(status & 0xF0), a, b};
+    midiPorts.keyboard(m, kind == 0xC0 || kind == 0xD0 ? 2 : 3);
+  }
   void Live::feed(Port &p, uint8_t b)
   {
     if (b >= 0xF8)
@@ -776,7 +839,7 @@ namespace emu
                            {0x43, s.undo ? 3 : 1}, {0x7A, 1}, {0x34, pg == SeqScreen::Main ? 3 : 1}, {0x7B, pg == SeqScreen::Menu || pg == SeqScreen::Er301 ? 3 : 1}};
     // La X ha quasi tutti i tasti senza mezzo tono: li' "disponibile" = spento
     static const uint8_t dimmed[] = {0x4E, 0x7B, 0x32, 0x29, 0x7D, 0x7E, 0x7F, 0x4A, 0x4B, 0x4C, 0x4D};
-    auto send = [&](int n, int v) { cc(n, v); };
+    auto send = [&](int n, int v) { if (Model::here().force()) n = force::fromMpc(n); if (n >= 0) cc(n, v); };
     buttons.begin();
     auto light = [&](int n, int v) {
       if (v == 1 && !Model::here().dim && std::find(std::begin(dimmed), std::end(dimmed), n) == std::end(dimmed)) v = 0;
@@ -792,6 +855,16 @@ namespace emu
     const bool live2 = Model::here().id == 0x47, one = Model::here().id == 0x46 || Model::here().id == 0x56;
     const int pages[][2] = {{0x02, SeqScreen::Prog}, {0x03, SeqScreen::Mix}, {0x74, SeqScreen::Mix}, {0x05, SeqScreen::Grid}, {0x06, SeqScreen::Trim}, {0x08, SeqScreen::Song}, {0x2A, SeqScreen::Seqs}, {0x2B, SeqScreen::Mute},
                             {0x32, SeqScreen::Files}, {0x7D, live2 ? SeqScreen::Tc : SeqScreen::Rec}, {one ? 0x0C : 0x7D, one || live2 ? SeqScreen::Tc : SeqScreen::Rec}, {live2 ? 0x4C : 0x2B, SeqScreen::Mute}};
+    if (Model::here().key37())
+    {
+      const int own[][2] = {{0x02, SeqScreen::Prog}, {0x74, SeqScreen::Mix}, {0x06, SeqScreen::Trim}, {0x2B, SeqScreen::Mute}, {0x32, SeqScreen::Files}, {0x2A, SeqScreen::Proj}, {0x0C, SeqScreen::Tc},
+                            {0x75, SeqScreen::Grid}, {0x76, SeqScreen::Arp}, {0x78, SeqScreen::Scale}, {0x79, SeqScreen::Lib}};
+      for (auto &p : own) light(p[0], pg == p[1] ? 3 : 1);
+      light(0x07, keyOctave < 0 ? 3 : 1), light(0x0A, keyOctave > 0 ? 3 : 1), light(0x70, s.clickMode ? 3 : 1);
+      light(0x4B, s.automation == seq::Groove::AutoWrite ? 3 : 1);
+      buttons.repeat(now, send);
+      return;
+    }
     for (auto &p : pages)
       light(p[0], pg == p[1] ? 3 : 1);
     light(0x4B, s.automation == seq::Groove::AutoWrite ? 3 : 1);
@@ -901,6 +974,12 @@ namespace emu
         for (int b : {midi[midiStep].slot & 255, midi[midiStep].x, midi[midiStep].y}) h->receive(0, (uint8_t)b, 0, none);
         continue;
       }
+      if (midi[midiStep].slot == 0xF0)               // prove: la manopola del volume della Key 37
+      {
+        const uint8_t v[] = {0xF0, 0x47, 0x7F, 0x57, 0x5B, 0, 1, (uint8_t)midi[midiStep].x, 0xF7};
+        message(port[1], v, 9);
+        continue;
+      }
       const uint8_t m[3] = {(uint8_t)midi[midiStep].slot, (uint8_t)midi[midiStep].x, (uint8_t)midi[midiStep].y};
       state = 1;
       message(port[1], m, 3);
@@ -918,6 +997,13 @@ namespace emu
           dir.erase(dir.rfind('/') + 1);
           padsFile = dir + "pads.txt";
           screen.feel.load(padsFile.c_str());
+          if (Model::here().key37())
+          {
+            volumeFile = dir + "volume.txt";
+            int v = 64;
+            if (FILE *f = fopen(volumeFile.c_str(), "r")) { if (fscanf(f, "%d", &v) != 1) v = 64; fclose(f); }
+            if (knobAt < 0) mainVolume(std::min(v, 64)), screen.tell("MOVE THE VOLUME KNOB TO SET THE LEVEL", 0);
+          }
           screen.projects.open(path);
           mixerFile = dir + "mixer.txt";
           if (od::MixerTask::current())
@@ -997,9 +1083,14 @@ namespace emu
     const char *path = getenv("ER301_LIVE_GROOVE");
     if (g && path && loaded)
     {
+      screen.audioLanded(true);
+      screen.huntStop();
+      screen.stemStop();
       screen.projects.leave();
       if (screen.feel.dirty)
         screen.feel.save(padsFile.c_str());
+      if (!volumeFile.empty() && knobAt >= 0)
+        if (FILE *f = fopen(volumeFile.c_str(), "w")) fprintf(f, "%d\n", knobAt), fclose(f);
       saveTheme();
       saveMixer();
       saveMidi();

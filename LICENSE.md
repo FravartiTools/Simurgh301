@@ -19,6 +19,8 @@ inside). If you redistribute this folder, keep it there.
 | Lua 5.4 | MIT | `Lua.txt` |
 | miniz | public domain | `miniz.txt` |
 | LodePNG | zlib | `LodePNG.txt` |
+| Estrai Scala, the engine of FIND SCALE, by Giona Vinti | GPL 2 or later, as Simurgh301 | |
+| SCNet, the network of STEMS, by W. Tong and others, with the weights published by its authors (`stems/scnet.stem`) | MIT | `SCNet.txt` |
 | SDL_FontCache | MIT | `SDL_FontCache.txt` |
 | NEON math functions by Julien Pommier | zlib | `NEON-math-Pommier.txt` |
 | roethlin.lua, hump (class, timer), semver.lua | MIT | `roethlin.txt`, `hump-class-timer.txt`, `semver.txt` |
@@ -35,6 +37,8 @@ inside). If you redistribute this folder, keep it there.
 | FFTW (single precision) | 3.3.10, Ubuntu package `fftw3` 3.3.10-1ubuntu3 | GPL 2 or later | `FFTW.txt` |
 | glibc | 2.39, Ubuntu package `glibc` 2.39-0ubuntu8 | LGPL 2.1 or later | `glibc.txt`, `LGPL-2.1.txt` |
 | libstdc++, libgcc | Ubuntu package `gcc-14` 14-20240412-0ubuntu1 | GPL 3 with GCC Runtime Library Exception | `libstdc++-libgcc.txt`, `GPL-3.txt` |
+
+`stems/simurgh-stems` is a separate program, started only for STEMS. Its source is in the folder `stems` of the source archive; glibc, libstdc++ and libgcc, listed above, are linked into it.
 
 None of these libraries has been modified. SDL, SDL_ttf, FreeType and alsa-lib are built by `build_libs.sh`; the others come from
 Ubuntu 24.04. The sources of alsa-lib, FFTW and glibc are in `Simurgh301-library-sources.zip`, distributed next to Simurgh301; those of gcc are at

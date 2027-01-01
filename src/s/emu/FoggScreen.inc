@@ -461,7 +461,7 @@
         fill(958, 466 + c * 20, (int)(306 * std::min(std::max((dB + 60) / 66, 0.0f), 1.0f)), 14, dB > 0 ? Red : dB > -12 ? Amber : Teal);
       }
       label(16, 540, 16, Dim, "A slow LFO on POSITION with SCAN at 0 rocks back and forth over the same place. Every note has its own LFO.");
-      label(16, 566, 16, Dim, "VEL > POSITION: harder notes start further on. BEND RANGE is for the PITCH BEND lane in AUTO.");
+      label(16, 566, 16, Dim, "VEL > POSITION: harder notes start further on. BEND RANGE is for the pitch wheel, and the PITCH BEND lane in AUTO.");
       label(16, 592, 16, Dim, "Everything here with a bar under it can be automated: in WRITE, turn it while it plays.");
     }
     else

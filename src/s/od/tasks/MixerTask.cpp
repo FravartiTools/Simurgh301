@@ -103,6 +103,7 @@ namespace od
     {
       int moved = 0;
       const seq::ParamHit *a = mGroove->mGroove.params(moved);
+      engine->setTempo((float)mGroove->mGroove.heard());      // qui, non dallo schermo: TEMPO LOCK segue il tempo al blocco
       engine->automate(a, moved);
       for (int i = 0; i < moved; i++)
         if (seq::isMix(a[i].target))
@@ -156,6 +157,7 @@ namespace od
         line[0][i] = Mixer_input[src == smp::Recorder::InR][i] * k, line[1][i] = Mixer_input[src != smp::Recorder::InL][i] * k;
       int n;
       const seq::AudioHit *a = mGroove->mGroove.audio(n);
+      disk->setTempo(mGroove->mGroove.heard());
       disk->read(a, n, mGroove->mGroove.audioMask(), line[0], line[1], disk->watch, FRAMELENGTH);
       static float sum[smp::Reel::Slots][2][mix::MaxFrames];
       for (int s = 0; s < smp::Reel::Slots; s++)

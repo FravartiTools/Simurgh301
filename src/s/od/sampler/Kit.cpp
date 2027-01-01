@@ -93,7 +93,7 @@ namespace smp
     memset(&p, 0, sizeof p);
     if (!sampleRegion(id, p.start, p.end))
       return p;
-    p.data = sample(id)->data.get();
+    p.data = sample(id)->data.get(), p.beat = sample(id)->beat;
     p.level = 1, p.sustain = 1, p.decay = 1, p.oneShot = true, p.bus = ToMaster;
     return p;
   }
@@ -238,7 +238,7 @@ namespace smp
       Part &q = o.part(l);
       if (!region(program, k, q.start, q.end, l))
         continue;
-      q.data = sample(y.sample)->data.get();
+      q.data = sample(y.sample)->data.get(), q.beat = sample(y.sample)->beat;
       q.mine[0] = mix::Mixer::gain(y.v[LLevel]), q.mine[1] = y.v[LPan], q.mine[2] = y.v[LTune] + y.v[LFine] / 100;
       q.loop = (int)y.v[LLoop];
       q.loopAt = clampTo(y.loopAt, q.start, q.end - 1);
@@ -458,6 +458,18 @@ namespace smp
     Sample &q = s_.samples[id];
     q.start = clampTo(a, 0, s->data->frames - 1);
     q.end = clampTo(b, q.start + 1, s->data->frames);
+    changed();
+  }
+  // Un solo numero per sample: pad, layer e slice che lo usano cambiano altezza tutti insieme
+  void Kit::lockTempo(int id, float beats, int from, int to)
+  {
+    const Sample *q = sample(id);
+    if (!q || (beats > 0 && (!q->data || to <= from))) return;
+    begin();
+    Sample &s = s_.samples[id];
+    s.beats = beats > 0 ? beats : 0;
+    s.beat = beats > 0 ? (float)(60.0 * beats * q->data->rate / (to - from)) : 0;
+    pushAll();
     changed();
   }
   void Kit::renameSample(int id, const std::string &n) { if (sample(id) && !n.empty()) { begin(); s_.samples[id].name = n; changed(); } }
@@ -1084,6 +1096,7 @@ namespace smp
         c.name = freeName(q->name);
         c.data = n;
         c.edited = true;
+        c.beat = q->beat, c.beats = q->beats;
         s_.samples[to] = c;
         if (made)
           *made = to;
@@ -1200,6 +1213,30 @@ namespace smp
     changed();
     return id;
   }
+  void Kit::parts(const std::vector<std::pair<std::string, DataRef>> &v, int loop, int loopAt, float beat, int program)
+  {
+    begin();
+    int k = 0;
+    for (auto &i : v)
+    {
+      keep(i.second);
+      Sample n;
+      std::set<std::string> names;
+      for (auto &q : s_.samples) names.insert(q.second.name);
+      n.name = i.first;
+      for (int j = 2; names.count(n.name); j++) n.name = i.first + " " + std::to_string(j);
+      n.data = i.second, n.edited = true;
+      n.loop = clampTo(loop, 0, 2), n.loopAt = clampTo(loopAt, 0, i.second->frames - 1);
+      n.beat = beat, n.beats = beat > 0 ? (float)(beat * i.second->frames / i.second->rate / 60) : 0;
+      const int id = s_.next++;
+      s_.samples[id] = n;
+      if (program < 0) continue;
+      Layer &l = prog(program).pad[k++].layer[0];
+      l.put(id), l.v[LLoop] = n.loop, l.loopAt = n.loopAt;
+    }
+    if (program >= 0) push(program);
+    changed();
+  }
   int Kit::removeUnused()
   {
     std::set<int> used;
@@ -1299,6 +1336,7 @@ namespace smp
           listen(p[i], *s->data, a, b);
         else if (i < (int)s->slices.size())
           listen(p[i], *s->data, s->slices[i].start, s->slices[i].end);
+    for (Play &q : p) q.beat = s ? s->beat : 0;
     engine_.setProgram(ChopProgram, p);
     engine_.follow(ChopProgram);
   }
@@ -1328,6 +1366,7 @@ namespace smp
           }
           p[i].reverse = i % 16 == Backwards;
         }
+      for (Play &q : p) q.beat = s->beat;
     }
     engine_.setProgram(ChopProgram, p);
     engine_.follow(ChopProgram);
@@ -1749,6 +1788,8 @@ namespace smp
         snprintf(b, sizeof b, "region %d %d\n", a.start, a.end), o += b;
       if (a.loop || a.loopAt)
         snprintf(b, sizeof b, "loop %d %d %.4g\n", a.loop, a.loopAt, a.fade), o += b;
+      if (a.beat > 0)
+        snprintf(b, sizeof b, "tempo %.6f %g\n", a.beat, a.beats), o += b;
       for (const Slice &c : a.slices)
         snprintf(b, sizeof b, "slice %d %d\n", c.start, c.end), o += b;
     }
@@ -1825,6 +1866,7 @@ namespace smp
       else if (a && !strncmp(line, "file ", 5)) { a->file = line + 5; if (!a->file.empty() && a->file[0] != '/') a->file = base + a->file; a->file = found(a->file); }
       else if (a && sscanf(line, "region %d %d", &x, &y) == 2) a->start = std::max(0, x), a->end = y;
       else if (a && sscanf(line, "loop %d %d", &x, &y) == 2) { float t = 0; sscanf(line, "loop %*d %*d %f", &t); a->loop = clampTo(x, 0, 2), a->loopAt = std::max(0, y), a->fade = clampTo(t, 0.0f, 1.0f); }
+      else if (a && !strncmp(line, "tempo ", 6)) { float t = 0, u = 0; if (sscanf(line + 6, "%f %f", &t, &u) >= 1 && t >= 1 && t <= 10000) a->beat = t, a->beats = u > 0 ? u : 0; }
       else if (a && sscanf(line, "slice %d %d", &x, &y) == 2) { if (x >= 0 && y > x && a->slices.size() < MaxSlices) a->slices.push_back({x, y}); }
       else if (sscanf(line, "fogg %d %d", &i, &x) == 2) { if (i >= 0 && i < seq::FoggPrograms && s.samples.count(x)) s.grain[i] = x; }
       else if (sscanf(line, "program %d %d", &i, &x) == 2) { last = 0; p = i >= 0 && i < Programs ? &s.programs[i] : 0; if (p) p->out = outFromFile(x); if (p && sscanf(line, "program %*d %*d %d", &y) == 1) p->poly = clampTo(y, 0, 32); if (p && sscanf(line, "program %*d %*d %*d %d", &y) == 1) p->map = y; }

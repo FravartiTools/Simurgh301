@@ -714,7 +714,7 @@ namespace smp
     }
     // Lo stesso suono che va avanti (due pezzi tagliati e lasciati vicini, o una modifica in corsa): si continua senza stacchi
     const int64_t at = h.clip.from + h.skip;
-    if (now.on && now.c.take == h.clip.take && llabs(now.pos - at) <= 64)
+    if (now.on && now.c.take == h.clip.take && (now.c.beat > 0) == (h.clip.beat > 0) && llabs(now.pos - at) <= (h.clip.beat > 0 ? 512 : 64))
     {
       now.c = h.clip, now.tail = -1;
       return;
@@ -725,8 +725,74 @@ namespace smp
   }
 
   // Da from a to nel blocco. Se il disco non ha fatto in tempo c'e' silenzio, e si rientra sfumando
+  // n campioni del file dalla cache, anche a cavallo di due parti; quelli che mancano valgono zero. Falso = ne mancava qualcuno
+  bool Reel::copy(Voice &v, int64_t from, int n, float *to)
+  {
+    bool all = true;
+    for (int i = 0; i < n;)
+    {
+      const int64_t at = from + i;
+      if (at < 0) { to[i * 2] = to[i * 2 + 1] = 0, i++; continue; }
+      const int64_t piece = at / Piece;
+      const uint64_t key = keyOf(v.c.take, piece);
+      const int in = (int)(at - piece * Piece), m = std::min(n - i, (int)Piece - in), k = pooled_.load(std::memory_order_acquire) ? find(key, v.box) : -1;
+      bool got = false;
+      if (k >= 0)
+      {
+        Box &b = box_[k];
+        b.readers++;
+        if (b.key == key) memcpy(to + i * 2, b.data + in * 2, sizeof(float) * 2 * m), v.box = k, got = true;
+        b.readers--;
+      }
+      if (!got) memset(to + i * 2, 0, sizeof(float) * 2 * m), all = false;
+      i += m;
+    }
+    return all;
+  }
+  // TEMPO LOCK: la velocita' e' tempo di adesso / BPM del pezzo, e l'altezza la segue
+  void Reel::bend(Voice &v, float *l, float *r, int from, int to)
+  {
+    const double speed = std::min(std::max(bpm_ / v.c.beat, 0.02), 8.0);
+    float src[2 * (64 * 8 + 8)];
+    for (int i = from; i < to && v.on;)
+    {
+      if (v.tail < 0 && v.pos >= v.c.to) v.tail = Ramp;
+      const int64_t len = v.c.length();
+      const int m = std::min(to - i, v.tail >= 0 ? std::min(64, std::max(v.tail, 1)) : 64), need = (int)(m * speed + v.part) + 4;
+      // Oltre la fine del pezzo il file puo' essere finito: li' basta che ci sia la parte prima
+      const int sure = v.tail >= 0 ? need : (int)std::min<int64_t>(need, v.c.to - v.pos + 1);
+      const bool x = copy(v, v.pos - 1, sure, src);
+      if (sure < need) copy(v, v.pos - 1 + sure, need - sure, src + sure * 2);
+      if (!x && v.tail < 0) late_++;
+      double at = v.part;
+      int k = 0;
+      for (; k < m && v.on; k++, at += speed)
+      {
+        const int n = (int)at;
+        const int64_t p = v.pos + n - v.c.from;
+        if (v.tail < 0 && p >= len) v.tail = Ramp;
+        const float t = (float)(at - n), *q = src + (n + 1) * 2;
+        float o[2];
+        for (int c = 0; c < 2; c++)
+        {
+          const float a = q[c - 2], f = q[c], h = q[c + 2], z = q[c + 4], c1 = 0.5f * (h - a), c2 = a - 2.5f * f + 2 * h - 0.5f * z, c3 = 0.5f * (z - a) + 1.5f * (f - h);
+          o[c] = x ? v.last[c] = ((c3 * t + c2) * t + c1) * t + f : v.last[c];
+        }
+        float g = v.c.gain;
+        if (v.c.in > 0 && p < v.c.in) { const float w = std::max<int64_t>(p, 0) / (float)v.c.in; g *= w * w * (3 - 2 * w); }
+        if (v.c.out > 0 && p > len - v.c.out) { const float w = std::max<int64_t>(len - p, 0) / (float)v.c.out; g *= w * w * (3 - 2 * w); }
+        if (v.tail >= 0) v.ramp -= 1.0f / Ramp, v.tail--;
+        else v.ramp += x ? 1.0f / 24 : -1.0f / Ramp;
+        v.ramp = std::min(std::max(v.ramp, 0.0f), 1.0f);
+        l[i + k] += o[0] * g * v.ramp, r[i + k] += o[1] * g * v.ramp;
+        if (v.tail == 0 || (v.tail > 0 && v.ramp <= 0)) v.on = false;
+      }
+      v.pos += (int64_t)at, v.part = at - (int64_t)at, i += k;
+    }
+  }
   void Reel::play(Voice &v, float *l, float *r, int from, int to)
   {
+    if (v.c.beat > 0) { bend(v, l, r, from, to); return; }
     for (int i = from; i < to && v.on;)
     {
       if (v.tail < 0 && v.pos >= v.c.to) v.tail = Ramp;

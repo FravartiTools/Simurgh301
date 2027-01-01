@@ -5,7 +5,7 @@
 D="${AZ0X_SCRIPT_SRCDIR:-$(cd "$(dirname "$0")" && pwd)}"
 R=/tmp/er301
 LOCK=/tmp/er301.lock
-VERSION="1.0 beta 6"
+VERSION="1.0 beta 7"
 MODEL="$(tr -d '\0' </sys/firmware/devicetree/base/inmusic,product-code 2>/dev/null)"
 
 if ! mkdir "$LOCK" 2>/dev/null; then
@@ -16,6 +16,7 @@ echo $$ >"$LOCK/pid"
 
 # The log lives in RAM and is copied to the drive now and then and at the end: no file stays open there.
 rm -rf "$R"; mkdir -p "$R"
+[ -f "$D/simurgh301.log" ] && mv -f "$D/simurgh301.log" "$D/simurgh301-previous.log"     # starting again by mistake does not lose the last one
 exec >"$R/log" 2>&1
 echo "Simurgh301 $VERSION launcher, $(date), model $MODEL, kernel $(uname -r) $(uname -m)"
 
@@ -40,10 +41,10 @@ save_log() { hide_names; sed -E -f "$R/names.sed" "$R/log" >"$D/simurgh301.log" 
 
 leave() { cd /; save_log; sync; rm -rf "$LOCK" "$R"; exit "$1"; }
 
-# Live, Live II, X, X SE, One, One+
+# Live, Live II, X, X SE, One, One+ and Key 37. The Force (ADA2) is in the code, but waits for a full test
 case "$MODEL" in
 ACV8) CARD=hw:CARD=Audio,DEV=0 ;;
-ACVB | ACV5 | ACV5S | ACVA | ACVA2) CARD=auto ;;
+ACVB | ACV5 | ACV5S | ACVA | ACVA2 | ACVR) CARD=auto ;;
 *)
     echo "this model is not supported yet: the MPC app stays open"
     leave 0
@@ -164,6 +165,8 @@ command -v az0x-splashctl >/dev/null 2>&1 && az0x-splashctl drop-display
 # Splash screen and copy of the program to RAM
 "$R/boot" "$D/pack.bin" "$R" "$D/home/splash.png" "$D/art/splash.png" || { echo "startup failed, code $?"; exit 1; }
 cp -R "$D/home/rear" "$R/rear"
+# STEMS: a separate program, started only when it is needed
+[ -f "$D/stems/simurgh-stems" ] && cp "$D/stems/simurgh-stems" "$R/" && chmod 755 "$R/simurgh-stems"
 : >"$R/stamp"
 # "core" package: installed the first time and whenever its version changes
 for p in "$R"/packages/*.pkg; do
@@ -188,6 +191,7 @@ echo "ready, $(date)"
 export HOME="$R" ER301_VERSION="$VERSION" ER301_ART="$D/art" ER301_SPLASH="$R"
 export ER301_LIVE=1 ER301_LIVE_ALIVE="$R/alive" ER301_LIVE_GROOVE="$D/home/front/sequencer.txt"
 export SDL_VIDEODRIVER=dummy SDL_AUDIODRIVER=alsa AUDIODEV=plughw:CARD=Audio,DEV=0
+export ER301_STEMS="$D/stems"
 export ER301_PCM=$CARD ER301_MODEL=$MODEL
 export ALSA_CONFIG_DIR="$R/share/alsa" ALSA_CONFIG_PATH="$R/share/alsa/alsa.conf"
 cd "$R/app"

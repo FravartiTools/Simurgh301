@@ -1,5 +1,17 @@
 # Changelog
 
+## 1.0 beta 7 - 1 January 2027
+
+- New: **STEMS**, in TRIM. It splits a sample of up to one minute into drums, bass, vocals and everything else, on the MPC itself. On the MPC Live a loop of up to 9 seconds takes about 50 seconds. You can keep playing: if the music needs the processor, it slows down. The parts can become new samples, a new drum program, or one sample without the parts you leave out.
+- New: **TEMPO LOCK**, for samples and for the sections of the audio tracks. Say how many beats a loop is, and it follows the tempo, speed and pitch together.
+- New: **FIND SCALE**, in TRIM. It listens to a recorded melody and finds its tuning, which you can play at once or save as a Scala file.
+- New: **MPC Key 37**, tried by one tester. The touch strip does nothing yet.
+- New: TO SAMPLES, in the audio tracks: a section becomes a sample of the project.
+- New: the pitch wheel bends BEZIER and FOGG too, with their own BEND RANGE.
+- New: a button to change the time signature on the MAIN page, and a clear panel for it in BARS. It warns you before notes are lost.
+- Changed: with LOOP off a sequence plays from the beginning to the end and stops.
+- The log of the time before is kept, as `simurgh301-previous.log`.
+
 ## 1.0 beta 6 - 31 December 2026
 
 - New: the internal Akai drives are read only for the whole app, the ER-301 and its packages included. You can load sounds from there, never save, rename or delete. All your other drives work as before. If Simurgh301 itself is installed on an internal drive, its own folder can still be written, because your projects are there.

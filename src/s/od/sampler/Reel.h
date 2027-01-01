@@ -59,6 +59,7 @@ namespace smp
     // ---- thread audio
     // read, prima del mixer: mask = gli slot che si sentono; watch = lo slot di cui si ascolta l'ingresso (l, r), -1 = nessuno
     // record, dopo il mixer: la sorgente puo' essere un suo punto
+    void setTempo(double bpm) { if (bpm > 0) bpm_ = bpm; }          // per i pezzi con TEMPO LOCK
     void read(const seq::AudioHit *hits, int count, unsigned mask, const float *l, const float *r, int watch, int n);
     void record(const seq::Taping &tape, const float *l, const float *r, int n);
     const float *out(int slot, int side) const { return used_[slot] ? bus_[slot][side] : 0; }
@@ -69,7 +70,7 @@ namespace smp
     struct Item : Take { std::vector<int8_t> peaks; int64_t seen = 0, made = -1; bool scanned = false; std::string source; };   // made: fotogrammi gia' convertiti, -1 = non e' una conversione
     struct Import { std::string from; int id; };
     struct Box { std::atomic<uint64_t> key{0}; std::atomic<int> readers{0}; float *data = 0; uint32_t age = 0; };
-    struct Voice { bool on = false; seq::Clip c; int64_t pos = 0; float ramp = 0; int tail = -1; float last[2] = {0, 0}; int box = 0; };
+    struct Voice { bool on = false; seq::Clip c; int64_t pos = 0; double part = 0; float ramp = 0; int tail = -1; float last[2] = {0, 0}; int box = 0; };
     const int rate_;
     pthread_mutex_t mutex_;                          // elenco dei file e lavori; mai preso dal thread audio
     std::map<int, Item> items_;
@@ -116,6 +117,9 @@ namespace smp
     bool scan();                                     // un tratto di forma d'onda di un file che non ce l'ha
     int find(uint64_t key, int hint) const { if (box_[hint].key.load(std::memory_order_relaxed) == key) return hint; for (int i = 0; i < Cache; i++) if (box_[i].key.load(std::memory_order_relaxed) == key) return i; return -1; }
     void play(Voice &v, float *l, float *r, int from, int to);
+    void bend(Voice &v, float *l, float *r, int from, int to);       // lo stesso, a una velocita' qualunque
+    bool copy(Voice &v, int64_t from, int n, float *to);
+    double bpm_ = 120;                               // del blocco
     void hit(const seq::AudioHit &h);
     void put(const float *l, const float *r, int a, int b);
     void fail(const std::string &e);

@@ -67,7 +67,8 @@ namespace fog
     const float *out(int program, int side) const { return used_[program] ? bus_[program][side] : 0; }
 
   private:
-    struct Grain { int64_t pos, step; int from, left, total; float gain[2]; const float *window; };   // from: campione del blocco in cui comincia
+    struct Grain { int64_t pos, step; double flat; float bend;   // flat: il passo senza rotella; bend: i semitoni di rotella che ha adesso
+                   int from, left, total; float gain[2]; const float *window; };   // from: campione del blocco in cui comincia
     struct Live { bool on; float p[Params]; double head; };
     struct Voice
     {

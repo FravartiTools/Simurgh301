@@ -8,7 +8,7 @@ $(out_dir)/%.o: %.c
 $(out_dir)/%.o: %.cpp
 	@echo $(describe_env) C++ $(describe_input)
 	@mkdir -p $(@D)
-	@$(CPP) $(DEPFLAGS) $(CFLAGS) $(if $(findstring LinkPeer,$<),-std=gnu++17 -Ilibs/link/include -Ilibs/link/asio,-std=gnu++11) -c $< -o $@
+	@$(CPP) $(DEPFLAGS) $(CFLAGS) $(if $(findstring LinkPeer,$<),-std=gnu++17 -Ilibs/link/include -Ilibs/link/asio,$(if $(findstring scale/Finder,$<),-std=gnu++17 -fno-fast-math -Wno-psabi,-std=gnu++11)) -c $< -o $@
 
 $(out_dir)/%.o: %.S
 	@echo $(describe_env) ASM $(describe_input)

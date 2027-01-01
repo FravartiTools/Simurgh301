@@ -70,7 +70,8 @@ void Player::jump(int d, Sink &out) {
   int a, b;
   if (whole_ || !cur().loopRange(a, b) || tick_ < a || tick_ > b) { a = 0; b = cur().length(); }
   releaseAll(0, out);
-  tick_ = a + (int)((((int64_t)tick_ - a + d) % (b - a) + (b - a)) % (b - a));
+  if (!cur().loop && !whole_) tick_ = std::min(std::max(tick_ + d, 0), b);      // senza LOOP non si gira attorno alla fine
+  else tick_ = a + (int)((((int64_t)tick_ - a + d) % (b - a) + (b - a)) % (b - a));
   phrase_ = std::max<int64_t>(0, phrase_ + d);
   chase(0, out);
 }
@@ -160,7 +161,7 @@ void Player::process(int frames, Sink &out) {
     bool atEnd = tick_ >= cur().length() || (region && tick_ == lb);
     if (switchDue(cur(), atEnd)) change(frame, out);
     else if (atEnd) {
-      if (!cur().loop || (once_ && !hold_)) { releaseAll(frame, out); playing_ = false; return; }
+      if ((!cur().loop && !whole_ && !(hold_ && pending_ >= 0)) || (once_ && !hold_)) { releaseAll(frame, out); playing_ = false; return; }
       tick_ = region ? la : 0;
       pass_++;
       out.onWrap();

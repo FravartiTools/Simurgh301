@@ -1,3 +1,6 @@
+#include <sys/resource.h>
+#include <sys/syscall.h>
+#include <unistd.h>
 #include <od/mixer/Crew.h>
 #include <od/midi/Cv.h>
 #include <emu/Model.h>
@@ -22,8 +25,16 @@
 #include <functional>
 #include <sys/stat.h>
 #include <sys/statvfs.h>
+#include <fcntl.h>
+#include <poll.h>
+#include <signal.h>
+#include <spawn.h>
+#include <sys/wait.h>
 
 extern "C" int Audio_loadNow(void);
+extern "C" int Audio_pairTake(void);
+extern "C" unsigned LiveAudio_gaps(void);
+extern "C" unsigned Audio_lateNow(void);
 extern "C" int LiveAudio_outs(void);
 extern "C" int LiveAudio_latency(void);
 
@@ -59,7 +70,7 @@ namespace emu
 
   enum Key { KNone, KTc, KClick, KTrackMinus, KTrackPlus, KMutePage, KSolo, KDraw, KCopy, KPaste, KDelete, KAll, KRatchet, KFreeze,
              KAllMute, KClear, KPadMute, KActTrack, KUnsolo, KSoloMode, KSudden, KHold, KCancelNext, KFull, KLevels, KTcPage, KTcOff, KDoIt, KQReset, KQSwingGrid, KFeelReset, KSave, KSaveAs, KLoad, KNew, KCollect,
-             ERenameSeq, ECopySeq, EClearSeq, EDouble, EInsert, EDelete, EFreeze, ERenameTrack, ECopyTrack, EClearTrack, EUp, EDown, EQuant, EUndo, ERedo, ESwingGrid, ETempo, EOctUp, EOctDown, EBars, BCopy, BInsert, BDelete, BPlus, BMinus, BPrev, BNext, GPrev, GNext,
+             ERenameSeq, ECopySeq, EClearSeq, EDouble, EInsert, EDelete, EFreeze, ERenameTrack, ECopyTrack, EClearTrack, EUp, EDown, EQuant, EUndo, ERedo, ESwingGrid, ETempo, EOctUp, EOctDown, EBars, ESig, BGoPrev, BGoNext, BToEnd, BAll, SigMinus, SigPlus, SigDen, SigSet, BCopy, BInsert, BDelete, BPlus, BMinus, BPrev, BNext, GPrev, GNext,
              SUseDrum, SUseKeys, SLib, SLibSave, SLibAs, SLibNew, SLibHere, SLibCopy, SPlaceHome, SPlaceDisks, SPlaceUp, SAddZone, SDropZone, SMap, SLearn, SRootsDown, SRootsUp, STab0, STab1, STab2, STab3, STab4, STab5, STab6, SClearLayer, SLoad, STrim, SProg, SCopyPad, SPastePad, SClearPad, SAll, SRename, SModeTrim, SModeChop, SPlay, SZoomIn, SZoomOut, SZoomAll, SSnap, SLink,
              SCrop, SNormalize, SFlip, SMonoSum, SMonoL, SMonoR, SDuplicate, SDoChop, SLazy, SCut, SJoin, SClearSlices, SAssign, SAssignNew, SLoadPad, SLoadFolder, SNextPad, SAutoPlay, SUp, SPageUp, SPageDown, SUnused, SPadPrev, SPadNext, SRec, SRecPlay, SRecDrop, SRecEdit, SRecName, SMonitor, SListen0, SListen1, SListen2, SListen3, SListen4, SListen5, SListen6, SEdit, SOnPad, SBackToPad, SSamplePrev, SSampleNext, SRenameSample, SListDisks, SListPool, SPoolDup, SPoolDrop, SPoolName, SPoolToPad, SHush, MParam };   // MParam + 0..5: livello, pan, mandate
 
@@ -69,6 +80,7 @@ namespace emu
   static std::string midiName(int slot);
   static std::string programName(int p) { return isCv(p) ? std::string("CV ") + (char)('A' + p - FirstCv) : isFogg(p) ? "FOGG " + std::to_string(p - FirstFogg + 1) : isSynth(p) ? "BEZIER " + std::to_string(p - FirstSynth + 1) : isAudio(p) ? "AUDIO " + std::to_string(p - FirstAudio + 1) : isMidi(p) ? midiName(p - FirstMidi) : isKeygroup(p) ? "KEYS " + std::to_string(p - FirstKeygroup + 1) : isDrum(p) ? "DRUM " + std::to_string(p - FirstDrum + 1) : p ? "KEY " + std::to_string(p) : "PADS"; }
   static std::string padName(int id) { char b[8]; snprintf(b, sizeof b, "%c%02d", 'A' + id / 16, id % 16 + 1); return b; }
+  static const int usualSig[6][2] = {{4, 4}, {3, 4}, {5, 4}, {6, 8}, {7, 8}, {12, 8}};
   static const char *typeNames[] = {"ER-301", "DRUM", "KEYS", "MIDI", "MIDI DR", "AUDIO", "BEZIER", "FOGG", "CV"};
   void SeqScreen::typeRange(int t, int &from, int &to)
   {
@@ -149,6 +161,7 @@ namespace emu
     if (exporting == ExDone)
       od::MixerTask::bounce()->close();
     picking = exporting = 0;
+    if (page() == Stems && p != Stems && stemHearing) stemHear(0);
     Groove *g = od::GrooveTask::current();
     if (p != Er301 && p != Menu)
       last = p;
@@ -164,6 +177,8 @@ namespace emu
     g->setPadMode(p == Mute ? picks[mutePick] : p == Seqs ? Groove::NextSeq : Groove::Play);
     if (p == Seqs)
       focus = FWhen;
+    else if (p == Find)
+      focus = FFindList;
     else if (p == Edit)
       focus = FDstSeq;
     else if (p == Main)
@@ -219,7 +234,7 @@ namespace emu
       focus = FCopyFrom;
       cFrom = cTo = s.bar, barPage = s.bar / 128;
       after = s.bar + 1;
-      copies = empties = 1;
+      copies = empties = 1, sigFor = -1;
     }
   }
 
@@ -236,8 +251,9 @@ namespace emu
     case FSeq: g->addSequence(d); break;
     case FBpm: g->addBpm(shift ? d * 0.1 : d); break;
     case FBars: g->addBars(one); break;
-    case FNum: g->addNumerator(one); break;
-    case FDen: g->addDenominator(one); break;
+    case FBarAt: if (!g->goBar(d)) say("STOP TO GO TO ANOTHER BAR"); break;
+    case FNum: sigNow.num = std::min(std::max(sigNow.num + one, 1), 16); break;
+    case FDen: sigNow.den = std::min(std::max(one > 0 ? sigNow.den * 2 : sigNow.den / 2, 2), 16); break;
     case FLoopA: g->addLoopFrom(d); break;
     case FLoopB: g->addLoopTo(d); break;
     case FTc: g->addStep(one); break;
@@ -286,7 +302,7 @@ namespace emu
     case FCopies: copies = std::min(std::max(copies + d, 1), 64); break;
     case FEmpty: empties = std::min(std::max(empties + d, 1), 64); break;
     case FZoom: zoom = std::min(std::max(zoom + one, 0), 3); break;
-    default: if (!overChange(f, d) && !arpChange(g, f, d) && !audioChange(g, f, d) && !bezChange(g, f, d) && !fogChange(g, f, d) && !asChange(g, f, d) && !mapChange(f, d) && !cvChange(f, d) && !cvpChange(g, f, d) && !stepChange(g, f, d) && !fxChange(f, d) && !lookChange(f, d) && !autoChange(g, f, d) && !scaleChange(g, f, d) && !songChange(g, f, d) && !midiChange(g, f, d)) sampleChange(g, f, d, 1);
+    default: if (!findChange(f, d) && !tempoChange(f, d) && !overChange(f, d) && !arpChange(g, f, d) && !audioChange(g, f, d) && !bezChange(g, f, d) && !fogChange(g, f, d) && !asChange(g, f, d) && !mapChange(f, d) && !cvChange(f, d) && !cvpChange(g, f, d) && !stepChange(g, f, d) && !fxChange(f, d) && !lookChange(f, d) && !autoChange(g, f, d) && !scaleChange(g, f, d) && !songChange(g, f, d) && !midiChange(g, f, d)) sampleChange(g, f, d, 1);
     }
   }
 
@@ -296,7 +312,7 @@ namespace emu
     if (k == MGrid) { setPage(Grid); return; }
     if (k == SgSeqs) { setPage(Seqs); return; }
     if (k == StPrev || k == StNext) { stepShow(g, k == StNext ? 1 : -1), focus = FStepShow; return; }
-    if (bezAction(g, k) || fogAction(g, k) || asAction(g, k) || mapAction(g, k) || cvpAction(k) || cvAction(k) || aboutAction(k)) return;
+    if (bezAction(g, k) || fogAction(g, k) || asAction(g, k) || mapAction(g, k) || cvpAction(k) || cvAction(k) || aboutAction(k) || findAction(g, k) || stemAction(g, k) || tempoAction(g, k)) return;
     if (k == AuMixer) { if (reel && isAudio(s.program)) { const int o = reel->strip[s.program - FirstAudio].out - 1; if (o >= 0 && o < mix::Channels) mixSel = o, mixView = o / 8; } setPage(Mix); return; }
     if (k >= AuCut && audioAction(g, k)) return;
     if (k == ArProg) { setPage(Prog); return; }
@@ -422,6 +438,22 @@ namespace emu
     case EClearSeq: g->clearSequence(); say("SEQUENCE CLEARED (UNDO BRINGS IT BACK)"); break;
     case EDouble: g->doubleSequence(); say("NOW %d BARS", g->bars()); break;
     case EBars: setPage(BarsPg); break;
+    case ESig: setPage(BarsPg); focus = FNum; break;
+    case BGoPrev: case BGoNext: focus = FBarAt; if (!g->goBar(k == BGoNext ? 1 : -1)) say("STOP TO GO TO ANOTHER BAR"); break;
+    case BToEnd: cTo = s.bars - 1; after = s.bars; break;
+    case BAll: cFrom = 0, cTo = s.bars - 1, after = s.bars; break;
+    case SigMinus: focus = FNum; sigNow.num = std::max(sigNow.num - 1, 1); break;
+    case SigPlus: focus = FNum; sigNow.num = std::min(sigNow.num + 1, 16); break;
+    case SigDen: focus = FDen; sigNow.den = sigNow.den >= 16 ? 2 : sigNow.den * 2; break;
+    case SigSet:
+    {
+      bool changed;
+      const int lost = g->setSignature(cFrom, cTo, sigNow, &changed);
+      if (!changed) say("IT IS ALREADY %d/%d", sigNow.num, sigNow.den);
+      else if (lost) say(lost == 1 ? "%d NOTE REMOVED. UNDO BRINGS IT BACK" : "%d NOTES REMOVED. UNDO BRINGS THEM BACK", lost);
+      else say("TIME SIGNATURE: %d/%d", sigNow.num, sigNow.den);
+      break;
+    }
     case BPrev: barPage = std::max(barPage - 1, 0); break;
     case BNext: barPage++; break;
     case BPlus: if (s.bars >= MaxBars) say("%d BARS IS THE LIMIT", MaxBars); else g->addBars(1); break;
@@ -676,6 +708,7 @@ namespace emu
       setPage(Main);
     if (goMenu.exchange(0))
       menu();
+    if (const char *t = told.exchange(0)) say(t, (int)toldValue);
     if (int p = goPage.exchange(0))
       setPage(p - 1);
     if (int p = menuPad.exchange(0))
@@ -702,6 +735,8 @@ namespace emu
     if (overService(g, j, e))
       return;
     audioService(g);
+    huntService();
+    stemService();
     bezService(g);
     fogService();
     mapService(g);
@@ -1178,6 +1213,7 @@ namespace emu
     }
     case Strip: focus = FNone; scroll(g, std::min((x - h->r.x) * s.bars / h->r.w, s.bars - 1) - span() / 2); break;
     case BarMap: barMap(x, y, f, true); break;
+    case SigPick: sigNow = TimeSig(usualSig[h->a][0], usualSig[h->a][1]); focus = FNum; break;
     case MixPick: mixSel = h->a; focus = FNone; break;
     case MixView:
       mixView = h->a;
@@ -1394,7 +1430,8 @@ namespace emu
       if (!names[i])
         continue;
       fill(x, FY, ww, FH, lit[i] ? Amber : Panel2);
-      label(x + ww / 2, FY + 14, 21, lit[i] ? Ink : Text, names[i], 1);
+      const bool tight = strlen(names[i]) > 9 && ww < 136;
+      label(x + ww / 2, FY + (tight ? 16 : 14), tight ? 18 : 21, lit[i] ? Ink : Text, names[i], 1);
       hot(x, FY, ww, FH, Key, codes[i]);
     }
   }
@@ -1465,12 +1502,24 @@ namespace emu
     else
     {
       const bool own = ownUndo() && kit, song = page() == Song, eff = page() == Fx, bz = page() == Prog && isSynth(s.program), fo = page() == Prog && isFogg(s.program), vo = page() == Prog && isCv(s.program), un = vo ? !cvUndo.empty() : fo ? !fogUndo.empty() : bz ? !bezUndo.empty() : eff ? !fxUndo.empty() : song ? !songUndo.empty() : own ? kit->undos() > 0 : s.undo > 0, re = vo ? !cvRedo.empty() : fo ? !fogRedo.empty() : bz ? !bezRedo.empty() : eff ? !fxRedo.empty() : song ? !songRedo.empty() : own ? kit->redos() > 0 : s.redo > 0;
-      fill(936, 6, 122, 42, un ? Panel2 : Panel);
-      label(997, 16, 17, un ? Text : Line, "UNDO", 1);
-      hot(936, 0, 124, TopH, Action, EUndo);
-      fill(1062, 6, 122, 42, re ? Panel2 : Panel);
-      label(1123, 16, 17, re ? Text : Line, "REDO", 1);
-      hot(1060, 0, 126, TopH, Action, ERedo);
+      // Con gli STEMS al lavoro, o pronti e non ancora visti, UNDO e REDO si stringono e accanto c'e' a che punto sono
+      const bool chip = page() != Stems && (stem || stemNews);
+      const int uw = chip ? 74 : 122, rx = chip ? 1014 : 1062;
+      fill(936, 6, uw, 42, un ? Panel2 : Panel);
+      label(936 + uw / 2, 16, 17, un ? Text : Line, "UNDO", 1);
+      hot(936, 0, uw + 2, TopH, Action, EUndo);
+      fill(rx, 6, uw, 42, re ? Panel2 : Panel);
+      label(rx + uw / 2, 16, 17, re ? Text : Line, "REDO", 1);
+      hot(rx - 2, 0, uw + 4, TopH, Action, ERedo);
+      if (chip)
+      {
+        const bool hold = stem && stemHeldLong();
+        fill(1092, 6, 92, 42, stem ? Panel2 : Amber);
+        if (stem) fill(1092, 44, (int)(92 * stemShown()), 4, hold ? Red : Amber), snprintf(t, sizeof t, "%d%%", (int)(stemShown() * 100));
+        label(1138, 9, 11, stem ? Dim : Ink, "STEMS", 1);
+        label(1138, 23, 17, stem ? hold ? Red : Text : Ink, !stem ? "READY" : hold ? "WAITING" : t, 1);
+        hot(1090, 0, 96, TopH, Action, SmOpen);
+      }
     }
   }
 
@@ -1483,29 +1532,34 @@ namespace emu
     field(16, 62, 250, FSeq, s.pending >= 0 ? "SEQUENCE  (NEXT WAITING)" : "SEQUENCE", a);
     snprintf(a, sizeof a, "%.1f", s.bpm);
     field(274, 62, 150, FBpm, midi::Hub::current() && midi::Hub::current()->linked() ? ("BPM  LINK: " + std::to_string((int)midi::Hub::current()->peers)).c_str() : midi::Hub::current() && midi::Hub::current()->synced() ? "BPM  MIDI CLOCK" : s.bpmFromSeq ? "BPM  SEQ" : "BPM  MASTER", a);
-    snprintf(a, sizeof a, "%d", s.bars);
-    field(432, 62, 200, FBars, "", "");
-    label(532, 68, 14, focus == FBars ? Amber : Dim, "BARS", 1);
-    label(532, 87, 26, Text, a, 1);
-    for (int i = 0; i < 2; i++)
+    // Quante battute, in quale siamo, e il suo tempo
+    for (int w = 0; w < 2; w++)
     {
-      int bx = i ? 570 : 438;
-      fill(bx, 68, 56, 48, focus == FBars ? Panel : Panel2);
-      label(bx + 28, 77, 26, Text, i ? "+" : "-", 1);
-      hot(i ? 566 : 432, 62, 66, 60, Action, i ? BPlus : BMinus);
+      const int x0 = w ? 588 : 432, f = w ? FBarAt : FBars;
+      snprintf(a, sizeof a, "%d", w ? s.bar + 1 : s.bars);
+      field(x0, 62, 150, f, "", "");
+      label(x0 + 75, 68, 13, focus == f ? Amber : Dim, w ? "AT BAR" : "BARS", 1);
+      label(x0 + 75, 87, 26, Text, a, 1);
+      for (int i = 0; i < 2; i++)
+      {
+        const int bx = x0 + (i ? 104 : 4);
+        fill(bx, 68, 42, 48, focus == f ? Panel : Panel2);
+        label(bx + 21, 77, 26, Text, w ? (i ? ">" : "<") : (i ? "+" : "-"), 1);
+        hot(x0 + (i ? 98 : 0), 62, 52, 60, Action, w ? (i ? BGoNext : BGoPrev) : (i ? BPlus : BMinus));
+      }
     }
-    snprintf(a, sizeof a, "%d", s.sig.num);
-    snprintf(b, sizeof b, "BAR %d", s.bar + 1);
-    field(640, 62, 96, FNum, b, a);
-    snprintf(a, sizeof a, "/ %d", s.sig.den);
-    field(740, 62, 96, FDen, "TIME SIG", a);
-    snprintf(a, sizeof a, s.loopFrom < 0 ? "OFF" : "%d", s.loopFrom + 1);
+    snprintf(a, sizeof a, "%d/%d", s.sig.num, s.sig.den);
+    fill(744, 62, 96, 60, Panel);
+    label(754, 68, 14, Dim, "TIME SIG");
+    label(754, 87, 26, Text, a);
+    hot(744, 62, 96, 60, Action, ESig);
+    snprintf(a, sizeof a, "%d", s.loopA + 1);
     field(844, 62, 112, FLoopA, "LOOP FROM", a);
-    snprintf(a, sizeof a, s.loopFrom < 0 ? "-" : "%d", s.loopTo + 1);
+    snprintf(a, sizeof a, "%d", s.loopB + 1);
     field(960, 62, 96, FLoopB, "LOOP TO", a);
-    fill(1064, 62, 200, 60, s.loopFrom >= 0 ? Green : Panel2);
-    label(1164, 72, 20, s.loopFrom >= 0 ? Ink : Text, s.loopFrom >= 0 ? "LOOP OFF" : "LOOP", 1);
-    label(1164, 98, 12, s.loopFrom >= 0 ? Ink : Dim, s.loopFrom >= 0 ? "TAP TO RELEASE" : "HOLD: FIRST TO LAST BAR", 1);
+    fill(1064, 62, 200, 60, s.loop ? Green : Panel2);
+    label(1164, 72, 20, s.loop ? Ink : Text, s.loop ? "LOOP ON" : "LOOP OFF", 1);
+    label(1164, 98, 12, s.loop ? Ink : Dim, s.loop ? (s.loopFrom >= 0 ? "REPEATS THE BARS CHOSEN" : "REPEATS THE SEQUENCE") : "PLAYS ONCE, THEN STOPS", 1);
     hot(1064, 62, 200, 60, LoopBtn);
 
     snprintf(a, sizeof a, s.tcOff ? "OFF (%s)" : "%s", steps[s.stepIndex]);
@@ -1810,8 +1864,16 @@ namespace emu
       for (int t = t0; t < t1; t += beat)
         fill(xOf(t), GY, 1, rh * R, Beat);
       fill(xOf(t0), GY, 2, rh * R, BarLine);
+      // Il tempo si legge sulla prima battuta e dove cambia
+      const TimeSig sg = g->signature(b), before = b ? g->signature(b - 1) : TimeSig(0, 0);
       snprintf(a, sizeof a, "%d", b + 1);
       label(xOf(t0) + 5, GY - 1, 12, Dim, a);
+      if (sg.num != before.num || sg.den != before.den)
+      {
+        const int nx = xOf(t0) + 12 + 8 * (int)strlen(a);
+        snprintf(a, sizeof a, "%d/%d", sg.num, sg.den);
+        label(nx, GY - 1, 12, Amber, a);
+      }
     }
     if (s.loopFrom >= 0)
     {
@@ -2351,8 +2413,18 @@ namespace emu
       fill(x + 1, y, w - 2, BH - 6, in ? mix(Amber, Panel, 90) : Panel);
       if (count[i])
         fill(x + 5, y + 46 - (4 + count[i] * 20 / top), w - 10, 4 + count[i] * 20 / top, in ? Amber : Dim);
+      // Il tempo di ogni battuta; quando sono tante, dove cambia
+      const TimeSig sg = g->signature(i), before = i ? g->signature(i - 1) : TimeSig(0, 0);
+      const bool news = sg.num != before.num || sg.den != before.den;
       snprintf(a, sizeof a, "%d", i + 1);
-      label(x + w / 2, y + 2, 14, in ? Text : Dim, a, 1);
+      if (cols == 16) label(x + 6, y + 2, 13, in ? Text : Dim, a);
+      else if (!news) label(x + w / 2, y + 2, 13, in ? Text : Dim, a, 1);
+      if (cols == 16 || news)
+      {
+        snprintf(a, sizeof a, "%d/%d", sg.num, sg.den);
+        if (cols == 16) label(x + w - 8 - 9 * (int)strlen(a), y + 2, 15, in ? Text : news ? Amber : Dim, a);
+        else label(x + w / 2, y + 2, 13, in ? Text : Amber, a, 1);
+      }
       if (i == s.bar)
         fill(x + 1, y + BH - 10, w - 2, 4, Text);
     }
@@ -2364,39 +2436,70 @@ namespace emu
     }
     hot(BX, BY, BW, ((hi - lo - 1) / cols + 1) * BH, BarMap);
 
-    const int Y = 372;
+    const int Y = 358;
     snprintf(a, sizeof a, "%d", cFrom + 1);
-    field(16, Y, 200, FCopyFrom, "FROM BAR", a);
+    field(16, Y, 146, FCopyFrom, "FROM BAR", a);
     snprintf(a, sizeof a, "%d", cTo + 1);
-    field(224, Y, 200, FCopyTo, "TO BAR", a);
+    field(168, Y, 146, FCopyTo, "TO BAR", a);
+    button(320, Y, 150, 60, "TO THE END", BToEnd, Panel2);
+    button(476, Y, 150, 60, "ALL BARS", BAll, cFrom == 0 && cTo == s.bars - 1 ? Green : Panel2);
     if (after)
       snprintf(a, sizeof a, "AFTER BAR %d", after);
     else
       snprintf(a, sizeof a, "BEFORE BAR 1");
-    field(472, Y, 376, FAfter, "WHERE  (RED MARK)", a);
+    field(646, Y, 303, FAfter, "WHERE TO COPY OR INSERT (RED)", a);
 
-    const int P = 460, PH = 210;
-    const char *titles[] = {"COPY", "INSERT EMPTY BARS", "DELETE"};
-    for (int i = 0; i < 3; i++)
+    const int P = 434, PH = 246, PW = 303, B = P + 176, BHi = 60;
+    auto px = [&](int i) { return 16 + i * 315; };
+    const char *titles[] = {"TIME SIGNATURE", "COPY", "INSERT EMPTY BARS", "DELETE"};
+    for (int i = 0; i < 4; i++)
     {
-      int x = 16 + i * 420;
-      fill(x, P, 408, PH, Well);
-      label(x + 16, P + 12, 18, Dim, titles[i]);
+      fill(px(i), P, PW, PH, Well);
+      label(px(i) + 12, P + 10, 17, Dim, titles[i]);
     }
-    int n = cTo - cFrom + 1;
+    const int n = cTo - cFrom + 1;
+    // Si sceglie il tempo, poi SET: provando un valore dopo l'altro non si perde niente
+    if (sigFor != cFrom) sigFor = cFrom, sigNow = g->signature(cFrom);
+    for (int i = 0; i < 6; i++)
+    {
+      const bool on = usualSig[i][0] == sigNow.num && usualSig[i][1] == sigNow.den;
+      const int x = px(0) + 12 + i % 3 * 94, y = P + 38 + i / 3 * 42;
+      snprintf(a, sizeof a, "%d/%d", usualSig[i][0], usualSig[i][1]);
+      fill(x, y, 90, 38, on ? Amber : Panel2);
+      label(x + 45, y + 8, 20, on ? Ink : Text, a, 1);
+      hot(x, y, 90, 41, SigPick, i);
+    }
+    {
+      const int x = px(0) + 12, y = P + 124;
+      fill(x, y, 54, 44, Panel2), label(x + 27, y + 7, 26, Text, "-", 1), hot(x, y, 56, 46, Action, SigMinus);
+      snprintf(a, sizeof a, "%d", sigNow.num);
+      fill(x + 58, y, 62, 44, Panel), label(x + 89, y + 6, 28, focus == FNum ? Amber : Text, a, 1), hot(x + 58, y, 62, 46, Field, FNum);
+      fill(x + 124, y, 54, 44, Panel2), label(x + 151, y + 7, 26, Text, "+", 1), hot(x + 122, y, 58, 46, Action, SigPlus);
+      snprintf(a, sizeof a, "/ %d", sigNow.den);
+      fill(x + 190, y, 88, 44, Panel2), label(x + 234, y + 6, 28, focus == FDen ? Amber : Text, a, 1), hot(x + 188, y, 92, 46, Action, SigDen);
+    }
+    bool differs = false;
+    for (int i = cFrom; i <= cTo && !differs; i++) { const TimeSig q = g->signature(i); differs = q.num != sigNow.num || q.den != sigNow.den; }
+    if (n > 1) snprintf(a, sizeof a, "SET BARS %d-%d TO %d/%d", cFrom + 1, cTo + 1, sigNow.num, sigNow.den);
+    else snprintf(a, sizeof a, "SET BAR %d TO %d/%d", cFrom + 1, sigNow.num, sigNow.den);
+    fill(px(0) + 12, B, PW - 24, BHi, differs ? Green : Panel2);
+    label(px(0) + PW / 2, B + 19, 19, differs ? Ink : Dim, a, 1, PW - 32);
+    hot(px(0) + 12, B, PW - 24, BHi, Action, SigSet);
+
     snprintf(a, sizeof a, "%d", copies);
-    field(32, P + 44, 376, FCopies, "HOW MANY TIMES", a);
+    field(px(1) + 12, P + 44, PW - 24, FCopies, "HOW MANY TIMES", a);
     snprintf(a, sizeof a, n > 1 ? "COPY BARS %d-%d" : "COPY BAR %d", cFrom + 1, cTo + 1);
-    button(32, P + 116, 376, 78, a, BCopy, Green);
+    button(px(1) + 12, B, PW - 24, BHi, a, BCopy, Green);
     snprintf(a, sizeof a, "%d", empties);
-    field(452, P + 44, 376, FEmpty, "HOW MANY BARS", a);
-    snprintf(a, sizeof a, "INSERT %d EMPTY BAR%s", empties, empties == 1 ? "" : "S");
-    button(452, P + 116, 376, 78, a, BInsert, Panel2);
-    label(872, P + 60, 16, Dim, "Removes the bars and the time they take.");
+    field(px(2) + 12, P + 44, PW - 24, FEmpty, "HOW MANY BARS", a);
+    snprintf(a, sizeof a, "INSERT %d BAR%s", empties, empties == 1 ? "" : "S");
+    button(px(2) + 12, B, PW - 24, BHi, a, BInsert, Panel2);
+    label(px(3) + 12, P + 48, 15, Dim, "Removes the bars");
+    label(px(3) + 12, P + 70, 15, Dim, "and the time they take.");
     snprintf(a, sizeof a, n > 1 ? "DELETE BARS %d-%d" : "DELETE BAR %d", cFrom + 1, cTo + 1);
-    button(872, P + 116, 376, 78, a, BDelete, Danger);
-    label(24, 690, 16, Dim, "Touch a bar, or drag across several, to choose them. Choose WHERE, then touch the map to place the red mark.");
-    label(24, 716, 16, Dim, "Bars are moved forward to make room, nothing is overwritten. The new bars take the time signature of the ones they copy or follow.");
+    button(px(3) + 12, B, PW - 24, BHi, a, BDelete, Danger);
+    label(24, 692, 15, Dim, "Touch a bar, or drag across several, to choose them: everything below works on those bars. The white line is the bar playing now.");
+    label(24, 714, 15, Dim, "A shorter time signature removes the notes that no longer fit. For WHERE, touch it and then the map. Copies keep their time signature.");
   }
 
   void SeqScreen::drawKeyboard()
@@ -2766,6 +2869,9 @@ namespace emu
 #include <emu/SampleScreen.inc>
 #include <emu/AutoScreen.inc>
 #include <emu/ScaleScreen.inc>
+#include <emu/FindScreen.inc>
+#include <emu/StemsScreen.inc>
+#include <emu/TempoScreen.inc>
 #include <emu/SongScreen.inc>
 #include <emu/StepScreen.inc>
 #include <emu/ArpScreen.inc>
@@ -2809,6 +2915,8 @@ namespace emu
       case Maps: drawMap(g); break;
       case CvPg: drawCv(); break;
       case About: drawAbout(); break;
+      case Find: drawFind(g); break;
+      case Stems: drawStems(g); break;
       case Auto: drawAuto(g); break;
       case Scale: drawScale(g); break;
       case List: drawList(g); break;
@@ -2829,6 +2937,8 @@ namespace emu
         drawExport(g);
       if (keyboard)
         drawKeyboard();
+      if (tempoAsk)
+        drawTempo(g);
       if (confirm)
         drawConfirm();
     }
