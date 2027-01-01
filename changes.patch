@@ -473,7 +473,7 @@ index c1b9963..d6587b6 100644
  } // namespace emu
 \ No newline at end of file
 diff --git a/emu/Window.cpp b/emu/Window.cpp
-index 47efdae..b4b98f8 100644
+index 47efdae..1fee962 100644
 --- a/emu/Window.cpp
 +++ b/emu/Window.cpp
 @@ -1,7 +1,12 @@
@@ -521,7 +521,7 @@ index 47efdae..b4b98f8 100644
      SDL_RenderSetLogicalSize(renderer, SCREEN_WIDTH, SCREEN_HEIGHT);
  
      mainTexture = SDL_CreateTexture(renderer,
-@@ -206,6 +222,49 @@ namespace emu
+@@ -206,6 +222,54 @@ namespace emu
    void Window::update(uint8_t *mainFrame, uint8_t *subFrame)
    {
      static tick_t timestamp = ticks();
@@ -557,6 +557,11 @@ index 47efdae..b4b98f8 100644
 +          if (count[i])
 +            printf("  %s %.1f %.1f", names[i], sum[i] / count[i], worst[i]), sum[i] = worst[i] = count[i] = 0;
 +        printf("\n");
++        // Chi sente click muovendo un volume: quali fader, quante volte, e lo scatto piu' grande
++        if (mix::Mixer *m = od::MixerTask::current())
++          for (int i = 0; i < mix::Strips; i++)
++            if (const int k = m->moves[i].exchange(0))
++              printf("live: mixer: fader %s%d moved %d times, biggest step %.3f, now %+.1f dB, input %d\n", i < mix::Channels ? "" : i == mix::Master ? "MASTER " : i < mix::FirstSub ? "return " : "sub ", i < mix::Channels ? i + 1 : i < mix::FirstSub ? i - mix::Channels + 1 : i - mix::FirstSub + 1, k, m->jump[i].exchange(0), mix::Mixer::dB(m->strip[i].now(0)), (int)m->strip[i].input);
 +        if (const int v = live->screen.voicesPeak())
 +          printf("live: sampler: %d voices at most at the same time\n", v);
 +        if (bez::Synth *z = od::MixerTask::bezier())
@@ -571,7 +576,7 @@ index 47efdae..b4b98f8 100644
  
      SDL_SetRenderDrawColor(renderer, P_GRAY, P_GRAY, P_GRAY, 255);
      SDL_RenderClear(renderer);
-@@ -250,9 +309,12 @@ namespace emu
+@@ -250,9 +314,12 @@ namespace emu
      SDL_SetRenderDrawColor(renderer, 0, 0, 0, 255);
      SDL_RenderDrawRect(renderer, &mainOutlineRect);
      SDL_RenderDrawRect(renderer, &subOutlineRect);
@@ -586,7 +591,7 @@ index 47efdae..b4b98f8 100644
  
  #ifdef DISPLAY_FRAMERATE
      static int frameCount = 0;
-@@ -312,12 +374,13 @@ namespace emu
+@@ -312,12 +379,13 @@ namespace emu
  
    void Window::getPosition(int &x, int &y)
    {

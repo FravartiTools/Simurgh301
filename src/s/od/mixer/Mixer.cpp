@@ -24,6 +24,7 @@ namespace mix
     memset(tap_, 0, sizeof tap_);
     memset(key_, 0, sizeof key_);
     memset(racked_, 0, sizeof racked_);
+    for (int i = 0; i < Strips; i++) seen_[i] = -1, moves[i] = 0, jump[i] = 0;
     tap = tapNow_ = -1;
     for (int i = 0; i < Strips; i++)
     {
@@ -147,8 +148,9 @@ namespace mix
       side[1] = p < 0 ? 1 + p : 1;
     }
     Eased &e = ease_[at];
-    // A mano 4 ms per passo; un'automazione puo' cadere su un colpo e deve lasciargli l'attacco: 2 ms
-    const float slow = 1 - expf(-n / (0.004f * 48000)), fast = 1 - expf(-n / (0.002f * 48000));
+    // A mano 12 ms per passo: il dito e i fader MIDI arrivano a scatti, uno ogni 30 ms, e su un basso tenuto la scaletta si sentiva.
+    // Un'automazione puo' cadere su un colpo e deve lasciargli l'attacco: 2 ms
+    const float slow = 1 - expf(-n / (0.012f * 48000)), fast = 1 - expf(-n / (0.002f * 48000));
     auto pace = [&](int k) { return s.over[k].load(std::memory_order_relaxed) > Strip::Free ? fast : slow; };
     const float kl = std::max(pace(0), pace(1)), kp = pace(1);
     float send[Sends];
@@ -158,6 +160,13 @@ namespace mix
         const float v = s.now(2 + k);
         send[k] = e.send[k].go(v > 0 ? gain(v) : 0, pace(2 + k), fresh);
       }
+    const float to = s.now(0);
+    if (to != seen_[i])                              // per il log: quanto si muovono i fader, e a che scatti
+    {
+      if (seen_[i] >= 0)
+        moves[i]++, raise(jump[i], fabsf(to - seen_[i]));
+      seen_[i] = to;
+    }
     const float *src[2] = {l, r};
     const int o = s.output;
     std::atomic<float> *peak[2] = {&s.peakL, &s.peakR};
@@ -447,6 +456,13 @@ namespace mix
         add(master_[c], mon_[c], monAt_, monTo_, n);
     monAt_ = monTo_;
     groups(Master, 1, &master_);
+    {
+      bool loud = false;
+      for (int c = 0; c < Outs; c++)
+        for (int i = 0; i < n; i += 4)
+          loud |= fabsf(out_[c][i]) > 3e-4f;
+      still.store(loud ? 0 : std::min(still.load(std::memory_order_relaxed) + 1, 1 << 24), std::memory_order_relaxed);
+    }
     int m = strip[Master].output;
     if (click)
       for (int c = 0; c < 2; c++)

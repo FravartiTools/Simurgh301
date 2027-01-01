@@ -5,7 +5,7 @@
 D="${AZ0X_SCRIPT_SRCDIR:-$(cd "$(dirname "$0")" && pwd)}"
 R=/tmp/er301
 LOCK=/tmp/er301.lock
-VERSION="1.0 beta 7"
+VERSION="1.0 beta 8"
 MODEL="$(tr -d '\0' </sys/firmware/devicetree/base/inmusic,product-code 2>/dev/null)"
 
 if ! mkdir "$LOCK" 2>/dev/null; then
@@ -185,6 +185,7 @@ cat /proc/asound/cards
 for f in /proc/asound/card*/stream*; do echo "== $f"; cat "$f"; done 2>/dev/null
 free
 echo "drives:"; grep -E " /(media|mnt|sdcard|data)" /proc/mounts
+for b in /sys/block/sd*; do [ -e "$b/queue/rotational" ] && echo "drive ${b##*/}: $(cat "$b/device/vendor" "$b/device/model" 2>/dev/null | tr -s ' \n' ' ') $([ "$(cat "$b/queue/rotational")" = 1 ] && echo "hard disk, or it does not say" || echo SSD)"; done
 echo "network MIDI: $(systemctl is-active az01-network-midi.service 2>/dev/null)"; awk '/^Client +[0-9]/ { net = /User/ && !/JUCE/; if (net) sub(/"[^"]*"/, "\"...\"") } /^ +Port/ && net { sub(/"[^"]*"/, "\"...\"") } /^Client +[0-9]|^ +Port/' /proc/asound/seq/clients 2>/dev/null
 echo "ready, $(date)"
 
@@ -210,7 +211,9 @@ watch() {
         if [ "$NOW" = "$OLD" ]; then STILL=$((STILL + 2)); else STILL=0; OLD="$NOW"; fi
         if [ $STILL -ge 20 ]; then echo "program frozen: closing it"; kill -9 $APP; return; fi
         # Every 30 seconds: log and newly installed packages to the drive, in case the power goes off without exiting
+        # Never while music is playing: on some machines every write to the drive is a click in the sound
         TICK=$((TICK + 1))
+        case "$NOW" in *playing) continue ;; esac
         if [ $TICK -ge 15 ]; then
             TICK=0
             : >"$R/writing"

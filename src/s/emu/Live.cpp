@@ -1041,6 +1041,15 @@ namespace emu
           lastSave = now;
           static seq::GrooveState s;
           g->state(s);
+          // Mentre si suona non si scrive sul disco: sta sullo stesso USB della scheda audio, e su certe MPC ogni scrittura si sente.
+          // Da fermi si aspetta un secondo di silenzio; se il silenzio non arriva mai (un drone, un ingresso aperto) si salva dopo due minuti
+          static uint32_t stoppedAt = now;
+          if (s.playing) stoppedAt = now;
+          mix::Mixer *m = od::MixerTask::current();
+          busy = s.playing || (m && m->still < 375 && now - stoppedAt < 120000);
+          if (!busy) stoppedAt = now;
+          if (!busy)
+          {
           if (!s.playing && g->dirty() && !g->save(path))
             SAY("sequencer: NOT SAVED");
           if (screen.feel.dirty)
@@ -1051,8 +1060,10 @@ namespace emu
           screen.saveScales();
           if (!s.playing) screen.saveReel(), screen.saveBezier(), screen.saveFogg();
           screen.saveCv();
+          screen.saveFolder();
           if (screen.projects.kit)
             screen.projects.kit->autosave();
+          }
           static uint32_t lastWait = 0;
           double wait = 0;
           if (now - lastWait > 30000 && (lastWait = now, (wait = g->worstWait()) > 0.2))
@@ -1067,7 +1078,7 @@ namespace emu
         last = SDL_GetTicks() + 1;
         if (FILE *f = fopen(path, "w"))
         {
-          fprintf(f, "%u\n", last);
+          fprintf(f, "%u%s\n", last, busy || (od::GrooveTask::current() && od::GrooveTask::current()->running()) ? " playing" : "");      // lo script di avvio rimanda le sue scritture
           fclose(f);
         }
       }
@@ -1100,6 +1111,7 @@ namespace emu
       screen.saveBezier();
       screen.saveFogg();
       screen.saveCv();
+      screen.saveFolder();
       if (smp::Kit *k = screen.projects.kit)
       {
         k->wait();                                   // letture e scritture in corso

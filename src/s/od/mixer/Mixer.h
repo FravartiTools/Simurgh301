@@ -39,6 +39,10 @@ namespace mix
     std::atomic<bool> dirty;
     std::atomic<int> tap;                          // canale, ritorno, submix o master da registrare, dopo il fader; -1 = nessuno
 
+    std::atomic<int> moves[Strips];                // volte che il fader si e' mosso, e lo scatto piu' grande, dall'ultima lettura
+    std::atomic<float> jump[Strips];
+    std::atomic<int> still{0};                     // blocchi passati dall'ultimo suono uscito dal master
+
     static const float Unity;                      // posizione del fader a 0 dB
     static float dB(float position);               // sotto -90 = silenzio
     static float gain(float position);
@@ -98,6 +102,7 @@ namespace mix
     Lane lane_[Strips];                            // il segnale di ogni punto con effetti, dopo gli effetti
     int n_, input_[Strips], order_[Strips], todo_[Strips], todos_;     // order_: i canali nell'ordine di sempre; todo_: i lavori di questo giro
     bool active_[Strips], soloing_;
+    float seen_[Strips];
     uint32_t before_[Strips][3];                   // chi deve aver finito prima (sidechain)
     const float *inL_, *inR_, *drum_[Channels + 8][2];
     bool drums_;

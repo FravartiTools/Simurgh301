@@ -1331,6 +1331,12 @@
         filePick = (int)i;
     if (kit)
       kit->stopAudition();
+    folderMoved = true;                              // si scrive dopo, a musica ferma: ogni scrittura sul disco puo' sentirsi
+  }
+  void SeqScreen::saveFolder()
+  {
+    if (!folderMoved || browseFile.empty()) return;
+    folderMoved = false;
     if (FILE *f = fopen(browseFile.c_str(), "w"))
     {
       fprintf(f, "%s\n", folder.c_str());

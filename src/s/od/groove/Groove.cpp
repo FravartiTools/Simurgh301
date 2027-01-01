@@ -102,13 +102,32 @@ void Groove::markTake() {
   if (!player_.playing() && step_.active()) mark();
   else if (undoKey_ != 50) mark(50);
 }
+static bool sameNotes(const Track &a, const Track &b) {
+  if (a.events.size() != b.events.size()) return false;
+  for (size_t i = 0; i < a.events.size(); i++) { const Event &x = a.events[i], &y = b.events[i]; if (x.tick != y.tick || x.duration != y.duration || x.type != y.type || x.id != y.id || x.value != y.value) return false; }
+  return true;
+}
+static bool sameClips(const Track &a, const Track &b) {
+  if (a.clips.size() != b.clips.size()) return false;
+  for (size_t i = 0; i < a.clips.size(); i++) { const Clip &x = a.clips[i], &y = b.clips[i]; if (x.take != y.take || x.tick != y.tick || x.from != y.from || x.to != y.to || x.in != y.in || x.out != y.out || x.gain != y.gain || x.beat != y.beat) return false; }
+  return true;
+}
 void Groove::restore(std::vector<Snap> &from, std::vector<Snap> &to) {
   if (from.empty()) return;
   Snap s = from.back(); from.pop_back();
   to.push_back(Snap(s.seq, project_.sequences[s.seq]));
-  if (player_.playing() && player_.sequence() == s.seq) player_.silence(*this);
-  project_.sequences[s.seq] = s.s;
-  chaseClips_ = player_.playing();
+  // Si spegne solo cio' che cambia davvero: le altre tracce continuano senza accorgersene
+  Sequence &was = project_.sequences[s.seq];
+  const bool live = player_.playing() && player_.sequence() == s.seq;
+  const size_t both = std::min(was.tracks.size(), s.s.tracks.size());
+  for (size_t t = 0; live && t < both; t++) {
+    const Track &a = was.tracks[t], &b = s.s.tracks[t];
+    if (a.program != b.program || !sameNotes(a, b)) player_.silence(*this, (int)t);
+    if (a.program != b.program) arpStop((int)t, 0);
+    if ((isAudio(a.program) || isAudio(b.program)) && (a.program != b.program || !sameClips(a, b))) chaseClips_ = true;
+  }
+  if (live && was.length() != s.s.length()) chaseClips_ = true;
+  was = s.s;
   undoKey_ = 0; dirty_ = refresh_ = true;
   for (int i = 0; i < Writers; i++) writer_[i].until = -1;
   for (int i = 0; i < AllHeld; i++) held_[i].recorded = false;
@@ -873,13 +892,16 @@ void Groove::setProgram(int p) {
   Lock l(mutex_); Track &t = trackNow();
   if (p == t.program || p < 0 || p >= Programs) return;
   mark(8);
-  if (player_.playing()) player_.silence(*this);
-  for (int i = 0; i < AllHeld; i++) if (held_[i].down) { held_[i].down = false; quiet(held_[i]); }
+  const bool audio = isAudio(p) || isAudio(t.program);
+  // Solo questa traccia: le altre, e le tracce AUDIO, vanno avanti come se niente fosse
+  if (player_.playing()) player_.silence(*this, track_);
+  for (int i = 0; i < AllHeld; i++) if (held_[i].down && held_[i].track == track_) { held_[i].down = false; quiet(held_[i]); }
   arpStop(track_, 0);
   t.program = p;
   if (tape_.on && tapeTrack_ == track_) tapeEnd_ = 0;
   if (step_.active() && isAudio(p)) { stopTick_ = step_.position(); step_.end(); }
-  tapeRoom(); clipsEdited(); hushClips_ = true;
+  tapeRoom();
+  if (audio) { clipsEdited(); if (!player_.playing()) hushClips_ = true; }
 }
 void Groove::setTrackName(const char *n) { Lock l(mutex_); std::string s = cleanName(n); if (s.empty()) return; mark(); trackNow().name = s; }
 void Groove::toggleMute(int t) { Lock l(mutex_); if (t < 0 || t >= MaxTracks) return; if (ownMutes()) { songs_[songIndex_].steps[songStep_].mutes ^= 1ull << t; songApply(); dirty_ = true; return; } Track &k = seqNow().tracks[t]; k.muted = !k.muted; dirty_ = true; }
@@ -889,8 +911,11 @@ void Groove::unmuteAll() { Lock l(mutex_); if (mode_ == PadMute) trackNow().padM
 void Groove::clearSolo() { Lock l(mutex_); for (int i = 0; i < MaxTracks; i++) seqNow().tracks[i].solo = false; dirty_ = true; }
 void Groove::copyTrack(int to) {
   Lock l(mutex_); if (to < 0 || to >= MaxTracks || to == track_) return; mark();
-  if (player_.playing()) player_.silence(*this);
-  std::string n = seqNow().tracks[to].name; seqNow().tracks[to] = trackNow(); (void)n; clipsEdited();
+  const bool audio = isAudio(seqNow().tracks[to].program) || isAudio(trackNow().program);
+  if (player_.playing()) player_.silence(*this, to);
+  arpStop(to, 0);
+  seqNow().tracks[to] = trackNow();
+  if (audio) clipsEdited();
 }
 void Groove::clearTrack() { Lock l(mutex_); mark(); trackNow().events.clear(); trackNow().clips.clear(); clipsEdited(); }
 void Groove::transpose(int d) {

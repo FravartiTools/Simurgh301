@@ -86,6 +86,7 @@ namespace emu
     bool starting = false;                           // la sequenza di avvio del pannello non e' ancora uscita tutta
     uint32_t padAgain = 0;
     int padTurn = 0;
+    bool busy = false;                               // si suona: niente scritture sul disco
     std::string padsFile, themeFile, mixerFile, midiFile, midiSetup;
     MidiPorts midiPorts;
     void mainVolume(int v); int knobAt = -1; std::string volumeFile;     // Key 37: manopola del volume

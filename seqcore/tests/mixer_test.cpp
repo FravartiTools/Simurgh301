@@ -9,7 +9,7 @@ static int total, failed;
 #define CHECK(x) do { total++; if (!(x)) { failed++; printf("riga %d: %s\n", __LINE__, #x); } } while (0)
 static float er[128 * 4], inL[128], inR[128], click[128];
 static bool eq(float a, float b, float t = 1e-4f) { return fabsf(a - b) < t; }
-static void go(Mixer &m, int k = 60) { for (; k; k--) m.process(er, inL, inR, click, 128); }
+static void go(Mixer &m, int k = 240) { for (; k; k--) m.process(er, inL, inR, click, 128); }
 static float o(Mixer &m, int c) { return m.out(c)[100]; }
 int main() {
   for (int i = 0; i < 128; i++) { er[i * 4] = .1f; er[i * 4 + 1] = .2f; er[i * 4 + 2] = .4f; er[i * 4 + 3] = .8f; inL[i] = .3f; inR[i] = .5f; }

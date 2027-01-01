@@ -254,6 +254,11 @@ namespace emu
           if (count[i])
             printf("  %s %.1f %.1f", names[i], sum[i] / count[i], worst[i]), sum[i] = worst[i] = count[i] = 0;
         printf("\n");
+        // Chi sente click muovendo un volume: quali fader, quante volte, e lo scatto piu' grande
+        if (mix::Mixer *m = od::MixerTask::current())
+          for (int i = 0; i < mix::Strips; i++)
+            if (const int k = m->moves[i].exchange(0))
+              printf("live: mixer: fader %s%d moved %d times, biggest step %.3f, now %+.1f dB, input %d\n", i < mix::Channels ? "" : i == mix::Master ? "MASTER " : i < mix::FirstSub ? "return " : "sub ", i < mix::Channels ? i + 1 : i < mix::FirstSub ? i - mix::Channels + 1 : i - mix::FirstSub + 1, k, m->jump[i].exchange(0), mix::Mixer::dB(m->strip[i].now(0)), (int)m->strip[i].input);
         if (const int v = live->screen.voicesPeak())
           printf("live: sampler: %d voices at most at the same time\n", v);
         if (bez::Synth *z = od::MixerTask::bezier())

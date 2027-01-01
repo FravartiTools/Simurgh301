@@ -43,6 +43,7 @@ public:
   bool play(int sequence, int fromTick = 0, int startFrame = 0);
   void stop(Sink &out);
   void silence(Sink &out) { releaseAll(0, out); }
+  void silence(Sink &out, int track) { for (int i = nActive_ - 1; i >= 0; i--) if (active_[i].track == track) release(i, 0, out); }   // solo una traccia: le altre non se ne accorgono
   void seed(uint32_t s) { rng_ = s ? s : 1; }
   int pass() const { return pass_; }     // giri completi, per le condizioni a:b
   bool playing() const { return playing_; }

@@ -624,6 +624,10 @@ namespace emu
     void recService(seq::Groove *g);
     void drawRec(seq::Groove *g);
     struct Entry { std::string name, path; bool dir; };
+    bool folderMoved = false;
+  public:
+    void saveFolder();
+  private:
     std::string mediaRoot, folder, browseFile; std::vector<Entry> entries; int filePick = 0, fileFirst = 0;
     int poolPick = 0, poolFirst = 0, listShown = -1;           // SAMPLES mostra i dischi o i sample del progetto (showSamples)
     int &listPick() { return showSamples ? poolPick : filePick; }
