@@ -591,8 +591,7 @@ PROJECTS
   recordings that were only in memory. With COPY SAMPLES ON the samples in use go in too, and the
   folder can be copied to another machine. Without it, the samples stay where they are.
   At startup the last project opens again. Sequences are saved by themselves; the ER-301 only when you press SAVE.
-  Nothing is saved by itself while the music plays: on some machines every write to the drive is a click in the sound.
-  It happens a few seconds after STOP, or when you leave the app. Before you switch the MPC off, press STOP and wait five seconds.
+  The automatic saving waits for STOP, so that it never disturbs the sound.
   LOAD and NEW ask for confirmation and leave a copy of the previous sequences in Projects/before-last-load.txt.
   If a patch freezes the program, it is skipped at the next start: it still stays in the project.
   A project can be on any drive: if the drive is not there at startup, it begins from the last sequences saved.
