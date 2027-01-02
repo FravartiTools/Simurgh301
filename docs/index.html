@@ -48,6 +48,7 @@ h1 { margin-top: auto; padding-top: 3rem; font: 800 clamp(4.5rem, 10.3vw, 11.5re
 .main { background: var(--ink); color: var(--orange); }
 .main:hover { background: var(--paper); color: var(--ink); }
 .plain:hover { background: var(--ink); color: var(--orange); }
+@media (min-width: 48.01rem) { .go { gap: clamp(.4rem, .85vw, .75rem); } .go .button { padding-inline: clamp(.6rem, 1.5vw, 1.5rem); font-size: clamp(1.05rem, 1.6vw, 1.45rem); } }
 .small { margin-top: 1rem; font-size: 1rem; line-height: 1.45; }
 .hero { width: 100%; height: 100%; object-fit: cover; object-position: 58% 30%; }
 
@@ -123,9 +124,10 @@ footer p { max-width: 80ch; color: #b9b6ad; }
     <p class="lead">The ER-301, a 64-track sequencer and a sampler, running on your Akai MPC.</p>
     <div class="go">
       <a class="button main" id="download" href="https://github.com/FravartiTools/Simurgh301/releases/download/v1.0-beta.8/Simurgh301-1.0-beta-8.zip">Download, free</a>
+      <a class="button plain" href="manual.html">Manual</a>
       <a class="button plain" href="https://paypal.me/fravartitools">Donate</a>
     </div>
-    <p class="small">Version <span id="version">1.0 beta 8</span>, for MPC OS 3.11. <a href="#install">How to install it</a>. <a href="manual.html">Manual</a></p>
+    <p class="small">Version <span id="version">1.0 beta 8</span>, for MPC OS 3.11. <a href="#install">How to install it</a></p>
   </div>
   <img class="hero" src="images/hero.jpg" width="1139" height="960" alt="The Simurgh: a bird-headed mecha with a grid of sixteen pads on its shoulder">
 </header>
