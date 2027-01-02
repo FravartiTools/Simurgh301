@@ -1,0 +1,749 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Simurgh301: manuale</title>
+<meta name="description" content="Il manuale di Simurgh301: sequencer, campionatore, mixer, sintetizzatori ed ER-301 sul tuo Akai MPC, pagina per pagina, con le immagini.">
+<meta name="theme-color" content="#ff8a1c">
+<link rel="icon" href="images/icon.png">
+<link rel="alternate" hreflang="en" href="https://fravartitools.github.io/Simurgh301/manual.html">
+<link rel="alternate" hreflang="it" href="https://fravartitools.github.io/Simurgh301/manuale.html">
+<style>
+@font-face{font-family:"Saira Condensed";font-weight:600;font-display:swap;src:url(fonts/saira-condensed-latin-600-normal.woff2) format("woff2")}
+@font-face{font-family:"Saira Condensed";font-weight:800;font-display:swap;src:url(fonts/saira-condensed-latin-800-normal.woff2) format("woff2")}
+@font-face{font-family:"Saira Semi Condensed";font-weight:400;font-display:swap;src:url(fonts/saira-semi-condensed-latin-400-normal.woff2) format("woff2")}
+@font-face{font-family:"Saira Semi Condensed";font-weight:600;font-display:swap;src:url(fonts/saira-semi-condensed-latin-600-normal.woff2) format("woff2")}
+
+:root{--orange:#ff8a1c;--ink:#141414;--bone:#d3cfc4;--putty:#9a978e;--steel:#35363c;--paper:#ece9e1;--display:"Saira Condensed","Arial Narrow",sans-serif}
+*{box-sizing:border-box}
+body{margin:0;color:var(--ink);font:400 1.125rem/1.6 "Saira Semi Condensed","Arial Narrow",sans-serif}
+h1,h2,h3,p,ul,ol,dl,dd,figure{margin:0}
+a{color:inherit;text-decoration-thickness:2px;text-underline-offset:.2em}
+code{font:inherit;font-weight:600;overflow-wrap:anywhere}
+h2{font:800 clamp(2.3rem,4.4vw,3.6rem)/1 var(--display);letter-spacing:-.01em;text-wrap:balance}
+h3{font:600 1.7rem/1.15 var(--display);margin-top:2.6rem;text-wrap:balance}
+section>*+*{margin-top:1rem}section>h3{margin-top:2.6rem}section>h3+*{margin-top:.6rem}
+section p,section ul,section ol{max-width:68ch}
+ul,ol{padding-left:1.5em}li+li{margin-top:.4rem}li::marker{font-weight:600}
+dl div{display:grid;grid-template-columns:minmax(0,13rem) minmax(0,1fr);gap:0 1.5rem;padding:.6rem 0;border-top:1px solid var(--putty);max-width:52rem}
+dl div:last-child{border-bottom:1px solid var(--putty)}dt{font-weight:600}
+figure{margin-top:1.75rem!important;max-width:56rem}figure+*{margin-top:1.25rem}
+.screen{position:relative;border:clamp(6px,.9vw,12px) solid var(--steel);background:#000}.screen img{display:block;width:100%;height:auto}
+.part{max-width:40rem}
+.screen b{position:absolute;width:1.65rem;height:1.65rem;margin:-.825rem 0 0 -.825rem;border-radius:50%;background:#fff;color:#000;border:2px solid #000;font:800 1rem/calc(1.65rem - 4px) var(--display);text-align:center}
+figcaption{margin-top:.5rem;font-size:1rem;line-height:1.45;max-width:68ch}
+.keys{list-style:none;padding:0;counter-reset:k}.keys li{position:relative;padding-left:2.5rem;counter-increment:k}
+.keys li::before{content:counter(k);position:absolute;left:0;top:.05rem;width:1.65rem;height:1.65rem;border-radius:50%;background:var(--ink);color:#fff;font:800 1rem/1.65rem var(--display);text-align:center}
+.note{background:var(--paper);padding:.9rem 1.15rem;font-weight:600}
+
+html{scroll-behavior:smooth;scroll-padding-top:1.5rem;-webkit-text-size-adjust:100%}
+body{background:var(--bone)}:focus-visible{outline:3px solid var(--ink);outline-offset:3px}a:hover{text-decoration-color:var(--orange)}
+header{background:var(--orange);padding:clamp(1.5rem,3vw,2.75rem) var(--side) clamp(1.75rem,3.4vw,3rem)}:root{--side:clamp(1.25rem,4vw,4.5rem)}
+.bar{display:flex;flex-wrap:wrap;justify-content:space-between;gap:.75rem 2rem;font:600 1.3rem/1.2 var(--display)}
+.bar span{display:flex;gap:1.25rem}.bar [aria-current]{text-decoration:none;font-weight:800}
+h1{margin-top:clamp(2rem,5vw,4.5rem);font:800 clamp(3.4rem,9vw,8.5rem)/.85 var(--display);letter-spacing:-.015em;margin-left:-.03em}
+header p{margin-top:1.25rem;max-width:46ch;font:600 1.45rem/1.25 var(--display)}
+.button{display:inline-flex;align-items:center;min-height:3.25rem;margin-top:1.5rem;padding:.4rem 1.4rem;border:3px solid var(--ink);background:var(--ink);color:var(--orange);font:800 1.35rem/1.1 var(--display);text-decoration:none}.button:hover{background:var(--paper);color:var(--ink)}
+.page{display:grid;grid-template-columns:17rem minmax(0,1fr);gap:clamp(2rem,5vw,5rem);padding:0 var(--side)}
+nav{position:sticky;top:0;align-self:start;max-height:100vh;overflow:auto;padding:2.5rem 0 2rem .6rem;margin-left:-.6rem}
+nav ol{list-style:none;padding:0}nav li+li{margin-top:0}nav a{display:block;padding:.3rem .6rem;margin-left:-.6rem;font:600 1.2rem/1.25 var(--display);text-decoration:none}nav a:hover{background:var(--paper)}nav a.now{background:var(--ink);color:var(--orange)}
+main section{padding:clamp(3rem,5vw,4.5rem) 0;border-bottom:2px solid var(--ink)}main section:last-child{border:0}
+@media(max-width:60rem){.page{grid-template-columns:minmax(0,1fr);gap:0}nav{position:static;max-height:none;padding:1.75rem 0;border-bottom:2px solid var(--ink)}nav ol{columns:2 13rem}nav li{break-inside:avoid}nav a.now{background:none;color:inherit}}
+@media(max-width:40rem){dl div{grid-template-columns:minmax(0,1fr)}.screen b{width:1.15rem;height:1.15rem;margin:-.575rem 0 0 -.575rem;border-width:1px;font-size:.72rem;line-height:calc(1.15rem - 2px)}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+@media print{nav,.button{display:none}.page{display:block}}
+</style>
+</head>
+<body>
+<header>
+<div class="bar"><a href="index.html">Simurgh301</a><span><a href="manual.html" hreflang="en" lang="en" data-other>English</a><b aria-current="page">Italiano</b></span></div>
+<h1>Manuale</h1>
+<p>Ogni pagina dell’app, spiegata con le immagini. Per la versione 1.0 beta 8. Le scritte sullo schermo sono in inglese, e qui le trovi uguali.</p>
+<a class="button" href="Simurgh301-manual.pdf">Scarica il PDF (inglese e italiano)</a>
+</header>
+<div class="page">
+<nav aria-label="Capitoli"><ol>
+<li><a href="#start">Per cominciare</a></li>
+<li><a href="#first">Il primo beat in dieci minuti</a></li>
+<li><a href="#screen">Schermo, tasti e manopole</a></li>
+<li><a href="#seq">Il sequencer</a></li>
+<li><a href="#grid">GRID: le note</a></li>
+<li><a href="#time">Battute, tempo e modifiche</a></li>
+<li><a href="#song">Canzoni ed esportazione</a></li>
+<li><a href="#arp">Arpeggiatore e scale</a></li>
+<li><a href="#sampler">Il campionatore: suoni e programmi</a></li>
+<li><a href="#trim">Tagliare: TRIM, CHOP, TEMPO LOCK</a></li>
+<li><a href="#tools">STEMS, FIND SCALE, registrare</a></li>
+<li><a href="#keys">Keygroup e programmi su disco</a></li>
+<li><a href="#bezier">BEZIER</a></li>
+<li><a href="#fogg">FOGG</a></li>
+<li><a href="#audio">Tracce audio</a></li>
+<li><a href="#mixer">Il mixer</a></li>
+<li><a href="#fx">Effetti e analisi</a></li>
+<li><a href="#auto">Automazione</a></li>
+<li><a href="#midi">MIDI, clock e Ableton Link</a></li>
+<li><a href="#cv">CV, per synth analogici e modulari</a></li>
+<li><a href="#er301">L’ER-301</a></li>
+<li><a href="#project">Progetti e dischi</a></li>
+<li><a href="#trouble">Se qualcosa va storto</a></li>
+<li><a href="#about">Privacy, licenza e ringraziamenti</a></li>
+</ol></nav>
+<main>
+<section id="start">
+<h2>Per cominciare</h2>
+<p>Simurgh301 è un’app gratuita per gli Akai MPC. Mette insieme quattro cose: il mondo modulare dell’ER-301 (nel fork di Stolmine), un sequencer a 64 tracce e un campionatore nello stile degli MPC classici, e un mixer con i suoi effetti. Ha anche due sintetizzatori, tracce audio, MIDI, Ableton Link e CV.</p>
+<p>Mentre Simurgh301 è aperta, l’app MPC è chiusa. Quando esci, l’app MPC ritorna. Non si installa niente nella macchina, e sui dischi interni Akai non si scrive mai.</p>
+<h3 id="start-1">Che cosa serve</h3>
+<ul>
+<li>Un MPC con MPC OS 3.11 e la pagina Launchers.</li>
+<li>Una chiavetta USB, una scheda SD o un disco interno con una cartella di nome Launchers.</li>
+</ul>
+<p>Provata sulle macchine vere: MPC Live mk1, Live II, X e Key 37. Predisposta ma mai provata: X SE, One e One+. Sugli altri modelli (Key 61, Force, Live III, XL, le Gen 2) non parte, e non succede niente.</p>
+<h3 id="start-2">Installazione</h3>
+<ol>
+<li>Apri lo zip e copia tutta la cartella Simurgh301 dentro Launchers, sul disco che usi per i tuoi Launchers.</li>
+<li>Salva il tuo progetto MPC: l’app MPC sta per chiudersi.</li>
+<li>Sull’MPC apri la pagina Launchers e tocca Simurgh301, una volta sola. Lo schermo cambia quasi subito e mostra una barra di caricamento.</li>
+</ol>
+<p>La prima volta trovi un progetto vuoto. Dentro Simurgh301 si crea da sola una cartella di nome home: lì stanno i tuoi progetti, le impostazioni e le registrazioni. Ogni tanto copiala in un posto sicuro.</p>
+<h3 id="start-3">Aggiornamento</h3>
+<p>Sostituisci tutto quello che c’è nella cartella Simurgh301, tranne home. Quella cartella è tua, e la versione nuova la legge così com’è. Sul Mac non trascinare la cartella nuova sopra la vecchia: il Finder sostituirebbe anche home.</p>
+<h3 id="start-4">Se vieni da MPC301</h3>
+<p>Simurgh301 è il nome nuovo di MPC301, quella nella cartella ER301.</p>
+<ol>
+<li>Fai una copia della cartella ER301 su un computer.</li>
+<li>Copia la cartella Simurgh301 nella stessa cartella Launchers, accanto a ER301.</li>
+<li>Avvia Simurgh301. Prende la cartella home da ER301 e ritrova le registrazioni nel posto nuovo.</li>
+<li>Quando hai controllato che va tutto bene, cancella ER301. La versione nuova apre i progetti vecchi, ma la vecchia può non aprire quelli nuovi.</li>
+</ol>
+<h3 id="start-5">Uscire</h3>
+<p>Tieni premuta per un secondo la X rossa in alto a destra. L’app MPC riparte. Se lo schermo non risponde, tieni premuto SHIFT e poi tieni premuto STOP per due secondi.</p>
+</section>
+<section id="first">
+<h2>Il primo beat in dieci minuti</h2>
+<p>Questo capitolo va da un progetto vuoto a un beat salvato. Ti serve una cartella con qualche suono di batteria, in WAV o AIFF.</p>
+<h3 id="first-1">Metti i suoni sui pad</h3>
+<ol>
+<li>Nella pagina MAIN tocca il TYPE della traccia 01 e gira la jog wheel finché leggi DRUM.</li>
+<li>Tocca MENU, poi SAMPLES. Gira la jog wheel per scegliere un disco o una cartella, e premila per aprire.</li>
+<li>Quando vedi i tuoi suoni, tocca LOAD THIS FOLDER. I file vanno sui pad uno dopo l’altro, a partire dal pad selezionato.</li>
+<li>Suona i pad.</li>
+</ol>
+<figure><div class="screen"><img src="manual/samples.png" width="1280" height="800" alt="SAMPLES: a sinistra i file, a destra i pad. Per caricare un suono alla volta scegli il pad, poi il file, e tocca LOAD ON." loading="lazy"></div><figcaption>SAMPLES: a sinistra i file, a destra i pad. Per caricare un suono alla volta scegli il pad, poi il file, e tocca LOAD ON.</figcaption></figure>
+<h3 id="first-2">Registra</h3>
+<ol>
+<li>Torna in MAIN. Imposta il tempo nel campo BPM e il numero di battute con - e + accanto a BARS.</li>
+<li>Premi REC, poi PLAY START. Senti una battuta di conteggio, poi stai registrando.</li>
+<li>Suona. La sequenza gira e ogni passaggio si aggiunge a quello prima. Quello che suoni si appoggia sulla griglia scelta in TIMING CORRECT.</li>
+<li>Premi STOP. Se non ti piace, premi UNDO.</li>
+</ol>
+<h3 id="first-3">Correggi</h3>
+<p>Tocca GRID. Ogni riga è un pad, ogni blocchetto una nota. Con DRAW acceso tocca un posto vuoto per aggiungere una nota, tocca una nota per toglierla.</p>
+<figure><div class="screen"><img src="manual/griddrum.png" width="1280" height="800" alt="GRID su una traccia di batteria: una riga per ogni pad." loading="lazy"></div><figcaption>GRID su una traccia di batteria: una riga per ogni pad.</figcaption></figure>
+<h3 id="first-4">Salva</h3>
+<ol>
+<li>Tocca MENU, poi PROJECT, poi SAVE AS, e scrivi un nome.</li>
+<li>Da lì in poi basta SAVE. Al prossimo avvio l’ultimo progetto si apre da solo.</li>
+</ol>
+<p>Da qui puoi aggiungere un basso sulla traccia 02 con il sintetizzatore BEZIER, o aprire il mixer e mettere un eco sul rullante. I prossimi capitoli spiegano ogni parte.</p>
+</section>
+<section id="screen">
+<h2>Schermo, tasti e manopole</h2>
+<h3 id="screen-1">La barra in alto</h3>
+<p>I sette pulsanti a sinistra sono le pagine che usi di più: MENU, MAIN, GRID, MUTE, SEQ, MIX ed ER-301. Accanto vedi se il sequencer sta suonando, la posizione (battuta . quarto . tick), lo stato dell’automazione, UNDO, REDO e la X rossa per uscire.</p>
+<figure><div class="screen"><img src="manual/menu.png" width="1280" height="800" alt="MENU: sedici pagine, disposte come i sedici pad. Toccane una o suona il suo pad." loading="lazy"></div><figcaption>MENU: sedici pagine, disposte come i sedici pad. Toccane una o suona il suo pad.</figcaption></figure>
+<p>Il tasto MAIN della macchina apre MAIN. Il tasto MENU apre il menu; premuto due volte va all’ER-301, e da lì torna indietro.</p>
+<h3 id="screen-2">Cambiare un valore</h3>
+<p>Tocca un campo: si illumina, e la jog wheel lo cambia. Toccalo di nuovo nella metà sinistra o destra per cambiarlo di uno. Dove leggi Q1, Q2, Q3 o Q4, i Q-Link muovono direttamente quei campi. Tieni premuto SHIFT per i passi fini.</p>
+<h3 id="screen-3">I tasti dell’MPC</h3>
+<dl>
+<div><dt>PLAY START</dt><dd>Suona dall’inizio, o dall’inizio del loop</dd></div>
+<div><dt>PLAY</dt><dd>Suona da dove sei</dd></div>
+<div><dt>STOP</dt><dd>Ferma; premuto due volte torna a zero e spegne tutte le note</dd></div>
+<div><dt>REC</dt><dd>Con PLAY registra: il primo passaggio sostituisce, i successivi aggiungono. Da solo, a sequencer fermo, avvia la registrazione a passi</dd></div>
+<div><dt>OVERDUB</dt><dd>Come REC, ma aggiunge sempre</dd></div>
+<div><dt>NOTE REPEAT</dt><dd>Tenuto con un pad lo ripete al valore di T.C., con lo swing. Con SHIFT resta acceso; lo stesso pad lo ferma</dd></div>
+<div><dt>ERASE</dt><dd>Tenuto con un pad: mentre suona cancella solo dove passi, da fermo cancella quel pad da tutta la traccia</dd></div>
+<div><dt>UNDO</dt><dd>Torna indietro, fino a 24 passi. SHIFT e UNDO è REDO</dd></div>
+<div><dt>COPY</dt><dd>Copia le note selezionate in GRID; con SHIFT le incolla</dd></div>
+<div><dt>FULL LEVEL</dt><dd>Ogni colpo alla velocity massima</dd></div>
+<div><dt>16 LEVELS</dt><dd>Il pad che hai scelto, su tutti e sedici i pad, con sedici velocity</dd></div>
+<div><dt>BANK A-D</dt><dd>I quattro banchi dei pad; in MUTE e SEQ, quelli di tracce e sequenze</dd></div>
+<div><dt>+ e -</dt><dd>Ottava sulle tracce suonate come una tastiera, pausa e indietro nella registrazione a passi, altrimenti i BPM</dd></div>
+</dl>
+<h3 id="screen-4">Che cosa aggiungono gli altri modelli</h3>
+<p>Live II, X e One hanno più tasti, che aprono la pagina con lo stesso nome: PROGRAM EDIT, SAMPLE EDIT (TRIM), SEQ EDIT e STEP SEQ (GRID), MIXER, SONG, NEXT SEQ, TRACK MUTE, BROWSE (SAMPLES), SAMPLER (RECORD) e TC. READ/WRITE cambia lo stato dell’automazione. Sull’MPC X ogni riga di quattro Q-Link controlla Q1-Q4, come mostrano i piccoli display, e i tasti cursore fanno da jog wheel.</p>
+<h3 id="screen-5">MPC Key 37</h3>
+<p>La tastiera suona la traccia selezionata. OCT - e OCT + la spostano di un’ottava; SHIFT con uno dei due torna a zero. La rotella del pitch piega kit di pad, keygroup, BEZIER, FOGG e tracce MIDI. La rotella di modulazione va alle tracce MIDI, o a qualunque parametro con MIDI LEARN. ARP e LATCH aprono la pagina ARP, KEYBOARD CONTROL apre SCALE, SAVE apre PROJECT, BROWSE carica i suoni. La striscia touch per ora non fa niente.</p>
+<p class="note">L’app non può sapere dov’è la manopola del volume finché non la muovi. Parte al massimo da metà e dal primo movimento segue la manopola, perciò può saltare. Togli le cuffie per quel primo movimento.</p>
+<h3 id="screen-6">Pad e colori</h3>
+<p>MENU, PADS / COLORS. Suona un pad: il numero prima della freccia è quello che manda il pannello, quello dopo è ciò che arriva al suono. SENSITIVITY, VELOCITY CURVE e THRESHOLD cambiano il secondo. Queste impostazioni restano nella macchina, non nel progetto. COLORS sceglie l’aspetto dello schermo: GRAPHITE, SILVER o LED.</p>
+<figure><div class="screen"><img src="manual/pads.png" width="1280" height="800" alt="PADS / COLORS: la curva mostra quanto colpisci forte e che cosa esce." loading="lazy"></div><figcaption>PADS / COLORS: la curva mostra quanto colpisci forte e che cosa esce.</figcaption></figure>
+</section>
+<section id="seq">
+<h2>Il sequencer</h2>
+<h3 id="seq-1">MAIN: la sequenza e le sue tracce</h3>
+<p>Ogni sequenza ha 64 tracce, tutte sue, con i loro programmi.</p>
+<figure><div class="screen"><img src="manual/main.png" width="1280" height="800" alt="MAIN: in alto la sequenza, sotto le sue tracce." loading="lazy"><b style="left:19.69%;top:9.75%">1</b><b style="left:33.20%;top:12.25%">2</b><b style="left:60.94%;top:7.25%">3</b><b style="left:83.98%;top:9.75%">4</b><b style="left:8.75%;top:21.50%">5</b><b style="left:71.25%;top:18.25%">6</b><b style="left:16.80%;top:31.62%">7</b><b style="left:40.47%;top:31.62%">8</b><b style="left:92.97%;top:26.50%">9</b><b style="left:50.00%;top:92.75%">10</b></div><figcaption>MAIN: in alto la sequenza, sotto le sue tracce.</figcaption></figure>
+<ol class="keys">
+<li>SEQUENCE: quella su cui stai lavorando.</li>
+<li>BPM. Il pulsante TEMPO: MAS, una riga sotto, dice se il tempo è uno per tutte (MAS) o appartiene a ogni sequenza (SEQ).</li>
+<li>Il numero di battute, e il tempo in chiave della battuta scritta in AT BAR.</li>
+<li>LOOP ON o OFF, con accanto LOOP FROM e LOOP TO.</li>
+<li>TIMING CORRECT: la griglia di registrazione, registrazione a passi e note repeat. Accanto c’è lo SWING.</li>
+<li>La scala (SCALE) del progetto.</li>
+<li>Le tracce. Tocca un nome per scegliere la traccia: i pad suonano quella.</li>
+<li>TYPE e PROGRAM: che cosa suona la traccia. Premi la jog wheel per passare da TRACK a TYPE a PROGRAM.</li>
+<li>Mute e solo.</li>
+<li>L’ultima riga apre le altre pagine della traccia: T.C., ARP, LIST, AUTO.</li>
+</ol>
+<h3 id="seq-2">Che cosa può suonare una traccia</h3>
+<dl>
+<div><dt>ER-301</dt><dd>L’ER-301. Il programma PADS manda i 16 pad come gate e velocity; da KEY 1 a KEY 8 sono otto voci, una nota alla volta</dd></div>
+<div><dt>DRUM</dt><dd>Un programma di batteria del campionatore, con 64 pad</dd></div>
+<div><dt>KEYS</dt><dd>Un keygroup del campionatore: suoni distribuiti su una tastiera</dd></div>
+<div><dt>MIDI</dt><dd>Uno strumento esterno, suonato come una tastiera</dd></div>
+<div><dt>MIDI DR</dt><dd>Uno strumento esterno, con una nota a tua scelta su ognuno dei 64 pad</dd></div>
+<div><dt>AUDIO</dt><dd>Una registrazione che suona dal disco</dd></div>
+<div><dt>BEZIER</dt><dd>Il sintetizzatore a quattro operatori</dd></div>
+<div><dt>FOGG</dt><dd>Il sintetizzatore granulare</dd></div>
+<div><dt>CV</dt><dd>Un synth analogico o un modulare (Live II, X e One)</dd></div>
+</dl>
+<p>PROGRAM scorre solo i programmi di quel tipo. Quando torni a un tipo ritrovi l’ultimo programma usato.</p>
+<h3 id="seq-3">Loop</h3>
+<p>Con LOOP ON la sequenza si ripete. Con LOOP OFF suona una volta sola, da dove parti fino alla fine, poi si ferma e torna alla battuta 1; se c’è un’altra sequenza in attesa, parte comunque quella. LOOP FROM e LOOP TO scelgono le battute da ripetere. Mentre suona con LOOP OFF puoi tenere premuto il pulsante dalla prima battuta che vuoi fino all’ultima e lasciarlo: quel tratto diventa il loop.</p>
+<h3 id="seq-4">MUTE e SEQ: suonare dal vivo</h3>
+<p>In MUTE i pad mettono in mute e in solo le tracce, sedici per banco. In SEQ scelgono la prossima sequenza. NEXT SEQ: WHEN decide quando entra, NEXT SEQ: FROM da quale punto. SUDDEN fa entrare subito quella in attesa, HOLD continua a ripetere quella di adesso, CANCEL NEXT annulla la scelta.</p>
+<figure><div class="screen"><img src="manual/mute.png" width="1280" height="800" alt="MUTE: un pad per ogni traccia." loading="lazy"></div><figcaption>MUTE: un pad per ogni traccia.</figcaption></figure>
+<figure><div class="screen"><img src="manual/seq.png" width="1280" height="800" alt="SEQ: quella bianca sta suonando, la prossima è scritta in alto." loading="lazy"></div><figcaption>SEQ: quella bianca sta suonando, la prossima è scritta in alto.</figcaption></figure>
+</section>
+<section id="grid">
+<h2>GRID: le note</h2>
+<figure><div class="screen"><img src="manual/grid_select.png" width="1280" height="800" alt="GRID su una traccia suonata come una tastiera, con tre note selezionate." loading="lazy"><b style="left:15.00%;top:12.00%">1</b><b style="left:55.16%;top:10.75%">2</b><b style="left:43.75%;top:16.00%">3</b><b style="left:9.22%;top:50.25%">4</b><b style="left:9.22%;top:85.50%">5</b><b style="left:50.00%;top:92.75%">6</b></div><figcaption>GRID su una traccia suonata come una tastiera, con tre note selezionate.</figcaption></figure>
+<ol class="keys">
+<li>La traccia, la griglia di T.C., lo swing e lo zoom.</li>
+<li>Che cosa cambiano i Q-Link sulle note selezionate: velocity, durata, spostamento fine, probabilità.</li>
+<li>La sequenza intera. Toccala o trascina per andare in un altro punto; &lt; e &gt; cambiano pagina.</li>
+<li>Tutte le 128 note. Il riquadro è quello che vedi, la barra arancione sono le sedici note dei pad. Trascinalo per salire e scendere.</li>
+<li>Un valore delle note, da disegnare con il dito: VEL, DUR, SHIFT o PROB.</li>
+<li>Gli strumenti.</li>
+</ol>
+<h3 id="grid-1">Disegnare e selezionare</h3>
+<p>Il primo pulsante passa da DRAW a SELECT e viceversa; premere la jog wheel fa lo stesso.</p>
+<ul>
+<li>In DRAW tocca per aggiungere o togliere una nota, trascina per ripeterla.</li>
+<li>In SELECT tocca le note, o disegna un riquadro intorno. Trascina una nota selezionata per spostarle tutte: a passi di T.C. a destra e a sinistra, di riga in riga in alto e in basso. Una nota lasciata sopra un’altra prende il suo posto.</li>
+</ul>
+<p>Con qualche nota selezionata, Q1 è la velocity, Q2 la durata, Q3 uno spostamento fine nel tempo e Q4 la probabilità. I tasti + e - le spostano di una riga. SHIFT con la jog wheel le sposta nel tempo.</p>
+<p>Senza niente di selezionato la jog wheel muove il cursore, e SHIFT con la jog wheel scorre di una battuta. Mentre suona, la griglia segue il suono finché non la sposti tu.</p>
+<h3 id="grid-2">Probabilità e condizioni</h3>
+<p>Q4 va da 0 a 100%: quanto spesso suona la nota. Gira ancora e trovi le condizioni, in azzurro. 1:2 suona al primo passaggio di ogni due, 2:2 al secondo, 1:4 al primo di ogni quattro, fino a 8:8.</p>
+<h3 id="grid-3">Ratchet</h3>
+<p>Seleziona una o più note, tocca RATCHET e gira la jog wheel: ogni nota si divide in 1-16 parti uguali, a tempo. Gira indietro per riunirla, anche dopo giorni. Puoi cambiare la velocity di ogni parte; restano insieme quando le sposti, le quantizzi o le copi, e una probabilità decide per tutte insieme.</p>
+<figure><div class="screen"><img src="manual/ratchet.png" width="1280" height="800" alt="RATCHET: una nota divisa in quattro." loading="lazy"></div><figcaption>RATCHET: una nota divisa in quattro.</figcaption></figure>
+<h3 id="grid-4">Freeze</h3>
+<p>FREEZE scrive le note esatte sentite nell’ultimo passaggio nella sequenza che scegli. È il modo per tenere un passaggio in cui la probabilità ha fatto qualcosa di bello.</p>
+<p class="note">Mentre sei in GRID i Q-Link lavorano sulle note, non su q1-q4 dell’ER-301. Nelle altre pagine tornano a quelli.</p>
+</section>
+<section id="time">
+<h2>Battute, tempo e modifiche</h2>
+<h3 id="time-1">BARS: copiare, inserire, cancellare, tempo in chiave</h3>
+<p>Si apre toccando TIME SIG in MAIN, da EDIT, o dal numero di battute in GRID. Tocca una battuta, o trascina su più battute, per sceglierle. Qui tutto vale per tutte le tracce, e UNDO lo annulla.</p>
+<figure><div class="screen"><img src="manual/bars0.png" width="1280" height="800" alt="BARS: la mappa della sequenza, e che cosa puoi fare con le battute scelte." loading="lazy"></div><figcaption>BARS: la mappa della sequenza, e che cosa puoi fare con le battute scelte.</figcaption></figure>
+<dl>
+<div><dt>TIME SIGNATURE</dt><dd>Scegline uno comune, o fatti il tuo con - e + e il numero a destra. Non cambia niente finché non premi SET. Una battuta più corta perde le note che non ci stanno più: un messaggio dice quante</dd></div>
+<div><dt>COPY</dt><dd>Aggiunge le battute scelte quante volte vuoi, nel posto scritto in WHERE. Non si sovrascrive niente</dd></div>
+<div><dt>INSERT</dt><dd>Aggiunge battute vuote</dd></div>
+<div><dt>DELETE</dt><dd>Toglie le battute e il loro tempo</dd></div>
+</dl>
+<p>Per scegliere il posto tocca WHERE e poi la mappa: lo mostra il segno rosso.</p>
+<h3 id="time-2">TIMING CORRECT</h3>
+<p>La parte in alto riguarda quello che stai per registrare: la griglia, oppure OFF per tenere esattamente quello che suoni (960 tick per quarto), e lo swing in tempo reale.</p>
+<p>La parte in basso riguarda le note che ci sono già. Scegli quali in WHICH NOTES (selezionate, tutta la traccia, alcune battute, tutte le tracce), imposta i valori, poi tocca DO IT.</p>
+<figure><div class="screen"><img src="manual/tc.png" width="1280" height="800" alt="TIMING CORRECT: sopra quello che registrerai, sotto quello che hai registrato." loading="lazy"></div><figcaption>TIMING CORRECT: sopra quello che registrerai, sotto quello che hai registrato.</figcaption></figure>
+<dl>
+<div><dt>QUANTIZE TO, STRENGTH</dt><dd>Portano le note sulla griglia, del tutto o solo in parte</dd></div>
+<div><dt>SWING</dt><dd>Scritto dentro le note. Lo swing in tempo reale non le sposta di nuovo, quindi non si somma mai due volte</dd></div>
+<div><dt>SHIFT TIMING</dt><dd>Le sposta di qualche tick, prima o dopo</dd></div>
+</dl>
+<p>Per togliere uno swing scritto, quantizza con SWING su NONE e STRENGTH al 100%.</p>
+<h3 id="time-3">LIST: ogni evento in fila</h3>
+<p>LIST mostra le note e l’automazione della traccia in ordine di tempo. Tocca una cella e gira la jog wheel; premila per passare alla colonna dopo. La posizione si muove a passi di T.C., con SHIFT un tick alla volta.</p>
+<figure><div class="screen"><img src="manual/list.png" width="1280" height="800" alt="LIST: posizione, nota, velocity, durata e probabilità." loading="lazy"></div><figcaption>LIST: posizione, nota, velocity, durata e probabilità.</figcaption></figure>
+<ul>
+<li>Le caselle a sinistra, SHIFT e un tocco (da una riga a un’altra) o SEL. ALL scelgono più righe: ogni modifica vale allora per tutte.</li>
+<li>NEW aggiunge un evento dove si trova il sequencer. COPY e PASTE funzionano anche fra tracce e sequenze.</li>
+<li>FOLLOW tiene la lista su quello che suona.</li>
+</ul>
+<h3 id="time-4">EDIT: sequenze e tracce</h3>
+<p>Nomi, copie, cancellazioni, raddoppio della lunghezza e trasposizione. Il lato sinistro lavora sulla sequenza, il destro sulla traccia selezionata. Tutto si può annullare.</p>
+<figure><div class="screen"><img src="manual/edit.png" width="1280" height="800" alt="EDIT: a sinistra la sequenza, a destra la traccia." loading="lazy"></div><figcaption>EDIT: a sinistra la sequenza, a destra la traccia.</figcaption></figure>
+</section>
+<section id="song">
+<h2>Canzoni ed esportazione</h2>
+<h3 id="song-1">Scrivere una canzone</h3>
+<p>Una canzone è una lista di passi. Ogni passo è una sequenza, quante volte si ripete e, se vuoi, i suoi mute. Ci sono 16 canzoni, fino a 500 passi ciascuna.</p>
+<figure><div class="screen"><img src="manual/song.png" width="1280" height="800" alt="SONG: a sinistra i passi, a destra le sequenze da aggiungere." loading="lazy"></div><figcaption>SONG: a sinistra i passi, a destra le sequenze da aggiungere.</figcaption></figure>
+<ol>
+<li>Con il sequencer fermo suona i pad o tocca le sequenze a destra: si aggiungono dopo il passo selezionato.</li>
+<li>Scegli un passo con la jog wheel; premila per passare a SEQUENCE e a REPEATS. Q1 è il passo, Q2 la sequenza, Q3 le ripetizioni, Q4 i mute.</li>
+<li>Tocca un numero nella griglia dei 64 per dare a quel passo i suoi mute. La sequenza non cambia, così una sola può fare da introduzione, strofa e finale.</li>
+<li>Tocca TURN SONG MODE ON, poi premi PLAY START.</li>
+</ol>
+<p>AT THE END decide se la canzone si ferma o torna a un passo. HOLD ripete la sequenza di adesso finché non lo spegni. In una canzone il loop delle sequenze non conta. Mentre sei qui, UNDO e REDO lavorano sulla canzone.</p>
+<h3 id="song-2">Dalla canzone a una sequenza lunga</h3>
+<p>TO SEQUENCE scrive tutta la canzone in una sequenza sola, con ripetizioni, mute, swing, condizioni e automazione, fino a 999 battute. È quello che serve prima di registrare una voce su tutta la canzone. La canzone resta com’era.</p>
+<h3 id="song-3">Esportare in WAV</h3>
+<p>SONG, EXPORT WAV scrive tutta la canzone; EDIT, EXPORT WAV scrive la sequenza corrente. La musica suona mentre il file viene scritto, e ci entra tutto quello che esce dal MASTER, senza metronomo: anche i synth sugli ingressi, e i pad e le manopole che suoni intanto.</p>
+<figure class="part"><div class="screen"><img src="manual/export.png" width="862" height="300" alt="La finestra di esportazione. KEEP RECORDING AFTER THE END è la coda: NONE dà un loop di lunghezza esatta." loading="lazy"></div><figcaption>La finestra di esportazione. KEEP RECORDING AFTER THE END è la coda: NONE dà un loop di lunghezza esatta.</figcaption></figure>
+<p>I file sono stereo, 24 bit, 48 kHz, in <code>home/front/EXPORT</code>. Alla fine leggi il picco più alto e il volume percepito. Se è andato sopra 0 dB, la pagina dice di quanto abbassare il MASTER.</p>
+</section>
+<section id="arp">
+<h2>Arpeggiatore e scale</h2>
+<h3 id="arp-1">ARP</h3>
+<p>Ogni traccia suonata come una tastiera ha il suo arpeggiatore: KEY dell’ER-301, KEYS, BEZIER, FOGG, MIDI e CV. Suona le note che tieni, o quelle scritte nella sequenza, una alla volta.</p>
+<figure><div class="screen"><img src="manual/arp.png" width="1280" height="800" alt="ARP: otto figure, e sotto che cosa fanno con un accordo." loading="lazy"></div><figcaption>ARP: otto figure, e sotto che cosa fanno con un accordo.</figcaption></figure>
+<p>La registrazione tiene solo l’accordo che premi, non le singole note. Così puoi cambiare figura, velocità o accordo dopo, e l’arpeggio segue.</p>
+<dl>
+<div><dt>PATTERN (Q1)</dt><dd>UP, DOWN, UP / DOWN, AS PLAYED (l’ordine delle dita), RANDOM, CHORD (tutte insieme). In PINKY UP / DOWN la nota più alta risponde dopo ognuna delle altre; in THUMB UP / DOWN la più bassa viene prima di ognuna</dd></div>
+<div><dt>RATE (Q2)</dt><dd>Da 1/2 a 1/32, anche terzine, con lo swing della sequenza</dd></div>
+<div><dt>GATE (Q3)</dt><dd>Durata delle note. Al 100% si toccano, così LEGATO e SLIDE scivolano</dd></div>
+<div><dt>OCTAVES (Q4)</dt><dd>Da 1 a 4</dd></div>
+<div><dt>LATCH</dt><dd>Continua dopo che hai lasciato, fino all’accordo successivo, a STOP o a un’altra sequenza</dd></div>
+</dl>
+<h3 id="arp-2">Scale</h3>
+<p>Tocca SCALE in MAIN. La scala appartiene al progetto, e tutte le tracce melodiche la seguono. Ce ne sono 36 pronte, e l’app legge i file Scala (.scl, e le mappe di tastiera .kbm): metti i tuoi in <code>home/front/SCALA</code>.</p>
+<figure><div class="screen"><img src="manual/scale.png" width="1280" height="800" alt="SCALE: la lista, e a destra le note in cent." loading="lazy"></div><figcaption>SCALE: la lista, e a destra le note in cent.</figcaption></figure>
+<ol>
+<li>Gira la jog wheel: la scala suona subito. SHIFT con la jog wheel salta all’iniziale successiva, SEARCH cerca un pezzo di nome.</li>
+<li>Scegli la tonica in ROOT, e FINE se devi accordarti con uno strumento.</li>
+<li>AS BEFORE rimette tutto com’era quando hai aperto la pagina.</li>
+</ol>
+<p>ONLY THIS dà una scala diversa al programma della traccia selezionata. PROJECT lo riporta con gli altri, ALL FOLLOW lo fa per tutti. Batterie e pad non hanno scala.</p>
+<dl>
+<div><dt>EVERY NOTE</dt><dd>Ogni tasto è la nota successiva della scala, così non puoi sbagliare. Le note già scritte cambiano altezza</dd></div>
+<div><dt>NEAREST NOTE</dt><dd>I tasti restano al loro posto e suonano la nota più vicina. Adatto alle melodie già scritte</dd></div>
+<div><dt>KEY MAP</dt><dd>Decide il file .kbm</dd></div>
+</dl>
+<p>Alcuni file elencano le note come misurate da uno strumento, non in ordine. ORDER le mette dal basso all’alto, REPEATS AT decide se la scala ricomincia dopo l’ultima nota o all’ottava.</p>
+<p>Per i synth MIDI le note fra un tasto e l’altro escono come pitch bend. BENDS WITH 1 CHAN suona una nota alla volta, e RANGE deve essere uguale a quello del synth; MPE suona accordi, sui synth che lo supportano.</p>
+</section>
+<section id="sampler">
+<h2>Il campionatore: suoni e programmi</h2>
+<p>Il campionatore ha 32 programmi di batteria da 64 pad e 16 keygroup. Appartengono al progetto, e ogni traccia può usarli. Legge file WAV e AIFF, non MP3.</p>
+<h3 id="sampler-1">SAMPLES: caricare i suoni</h3>
+<p>Ci sono due liste. DISKS mostra tutti i dischi collegati, PROJECT i suoni già in memoria. La jog wheel sceglie, premerla apre la cartella o carica il file. Con AUTO PLAY acceso senti ogni file appena ci arrivi.</p>
+<ul>
+<li>LOAD ON mette il file sul pad selezionato. Con THEN NEXT PAD acceso, il prossimo va sul pad seguente.</li>
+<li>LOAD THIS FOLDER riempie i pad a partire da quello selezionato.</li>
+<li>EDIT apre subito il file in TRIM / CHOP, senza metterlo su un pad.</li>
+<li>UP va alla cartella sopra. DROP UNUSED toglie dalla memoria i suoni che nessun programma usa; i file restano sul disco.</li>
+</ul>
+<h3 id="sampler-2">PROGRAM: il suono di ogni pad</h3>
+<figure><div class="screen"><img src="manual/program.png" width="1280" height="800" alt="PROGRAM su una traccia di batteria: a sinistra i pad, a destra il suono di quello selezionato." loading="lazy"><b style="left:57.27%;top:18.25%">1</b><b style="left:75.00%;top:10.25%">2</b><b style="left:8.59%;top:65.25%">3</b><b style="left:75.00%;top:30.75%">4</b><b style="left:63.36%;top:44.00%">5</b><b style="left:57.81%;top:92.75%">6</b></div><figcaption>PROGRAM su una traccia di batteria: a sinistra i pad, a destra il suono di quello selezionato.</figcaption></figure>
+<ol class="keys">
+<li>Sette pagine per lo stesso pad.</li>
+<li>Il pad selezionato. Suona un pad o usa + e - per sceglierne un altro.</li>
+<li>I pad del banco. Da BANK A a D, sotto, trovi gli altri.</li>
+<li>Il suono, e sotto la fetta, il modo, il gruppo di mute e le voci.</li>
+<li>La riga in uso è quella che muovono i Q-Link.</li>
+<li>EDIT: ONE PAD o ALL PADS: con ALL PADS le modifiche vanno a tutto il programma.</li>
+</ol>
+<p>SAVE / LOAD tiene un programma per conto suo, per usarlo in altri progetti.</p>
+<h3 id="sampler-3">LAYERS: fino a quattro suoni su un pad</h3>
+<figure><div class="screen"><img src="manual/layers.png" width="1280" height="800" alt="LAYERS: quattro suoni, ognuno con livello, pan, intonazione, fetta e loop." loading="lazy"></div><figcaption>LAYERS: quattro suoni, ognuno con livello, pan, intonazione, fetta e loop.</figcaption></figure>
+<p>LAYERS PLAY decide come si dividono il pad:</p>
+<dl>
+<div><dt>BY VELOCITY</dt><dd>La forza del colpo sceglie il livello. FROM VEL è dove comincia ognuno; tutti su AUTO vuol dire parti uguali</dd></div>
+<div><dt>RANDOM</dt><dd>Uno diverso a ogni colpo, a caso</dd></div>
+<div><dt>ROUND ROBIN</dt><dd>Uno dopo l’altro</dd></div>
+<div><dt>ALL TOGETHER</dt><dd>Tutti insieme</dd></div>
+<div><dt>MORPH</dt><dd>I quattro sono in fila, e la manopola MORPH sfuma dall’uno all’altro, anche mentre suonano. La possono muovere anche la velocity e l’LFO</dd></div>
+</dl>
+<h3 id="sampler-4">AMP, FILTER, PITCH, LFO, OUT</h3>
+<figure><div class="screen"><img src="manual/amp.png" width="1280" height="800" alt="AMP: l’inviluppo del volume, con una curva per ogni tratto." loading="lazy"></div><figcaption>AMP: l’inviluppo del volume, con una curva per ogni tratto.</figcaption></figure>
+<dl>
+<div><dt>AMP</dt><dd>L’inviluppo del volume. Le curve vanno da 0 (esponenziale) a 100 (logaritmica); 50 è una linea retta</dd></div>
+<div><dt>FILTER</dt><dd>Passa basso, banda o alto, con un inviluppo tutto suo. ENV AMOUNT va da -100% a +100%, VEL &gt; CUTOFF lo apre quando suoni più forte</dd></div>
+<div><dt>PITCH</dt><dd>Un inviluppo che piega l’intonazione. Per una cassa: +24, DECAY corto, SUSTAIN a 0%</dd></div>
+<div><dt>LFO</dt><dd>Su livello, intonazione, filtro, pan e morph. SYNC lo lega al tempo, START decide se riparte a ogni colpo, FADE IN lo fa entrare piano</dd></div>
+<div><dt>OUT</dt><dd>Dove va il programma nel mixer, e un’uscita diversa per il singolo pad se ti serve</dd></div>
+</dl>
+</section>
+<section id="trim">
+<h2>Tagliare: TRIM, CHOP, TEMPO LOCK</h2>
+<h3 id="trim-1">TRIM</h3>
+<figure><div class="screen"><img src="manual/trim.png" width="1280" height="800" alt="TRIM: START ed END sull’onda, le modifiche sotto." loading="lazy"><b style="left:22.27%;top:10.75%">1</b><b style="left:7.19%;top:16.50%">2</b><b style="left:86.09%;top:10.75%">3</b><b style="left:97.34%;top:70.75%">4</b><b style="left:97.34%;top:82.50%">5</b></div><figcaption>TRIM: START ed END sull’onda, le modifiche sotto.</figcaption></figure>
+<ol class="keys">
+<li>Il nome del suono. Toccalo e gira la jog wheel per scorrere tutti i suoni del progetto.</li>
+<li>Trascina ST ed END, o usa Q1 e Q2. Q3 scorre e Q4 ingrandisce, oppure usa due dita. SHIFT si muove di un campione alla volta.</li>
+<li>ZERO SNAP cerca i punti che non fanno click. TEMPO LOCK lega un loop al tempo.</li>
+<li>Le modifiche: taglia, normalizza, rovescia, mono, duplica, e i due strumenti FIND SCALE e STEMS.</li>
+<li>I primi sette pad suonano il file in modi diversi: da START a END, in loop, quello che viene prima di START, quello che viene dopo END, al contrario, l’ultimo mezzo secondo, il file intero.</li>
+</ol>
+<p>Le modifiche lavorano su una copia tenuta nel progetto: il tuo file originale non cambia mai. I pad con lo stesso suono seguono, tranne per CROP, che va solo a quello selezionato.</p>
+<h3 id="trim-2">Loop</h3>
+<p>LOOP è OFF, ON o PING PONG (avanti e indietro). LOOP FROM è il punto da cui comincia la ripetizione: trascina la sua etichetta sull’onda. Va da lì fino a END, e un pad con il loop suona finché lo tieni premuto. LOOP XFADE sfuma la fine del loop nel suo inizio, per nascondere la giunta. Se leggi LIMITED non c’è abbastanza suono prima del loop: sposta LOOP FROM in avanti.</p>
+<h3 id="trim-3">CHOP: tagliare a fette</h3>
+<figure><div class="screen"><img src="manual/chop.png" width="1280" height="800" alt="CHOP: un break in sedici parti uguali, la quarta selezionata." loading="lazy"></div><figcaption>CHOP: un break in sedici parti uguali, la quarta selezionata.</figcaption></figure>
+<ol>
+<li>In CHOP BY scegli EQUAL PARTS (parti uguali) o HITS (sui colpi), poi tocca CHOP. Con HITS la sensibilità decide quanti ne trova.</li>
+<li>Oppure taglia a mano: tocca l’onda, poi CUT HERE.</li>
+<li>Oppure usa LAZY CHOP: il primo colpo su un pad fa partire il suono, ogni colpo dopo mette un taglio. STOP finisce.</li>
+<li>Ogni pad suona la sua fetta e la seleziona: aggiusta START ed END. SLICES LINKED sposta il confine fra due vicine.</li>
+<li>PUT THE SLICES ON le mette sui pad del programma che hai, o di uno nuovo.</li>
+</ol>
+<p>Le fette sono solo punti: non si scrivono file nuovi.</p>
+<h3 id="trim-4">TEMPO LOCK: loop sempre a tempo</h3>
+<figure><div class="screen"><img src="manual/tempolock.png" width="1280" height="800" alt="TEMPO LOCK: sotto ogni numero leggi i BPM che avrebbe il loop." loading="lazy"></div><figcaption>TEMPO LOCK: sotto ogni numero leggi i BPM che avrebbe il loop.</figcaption></figure>
+<ol>
+<li>Metti START ed END esatti sul loop.</li>
+<li>Tocca TEMPO LOCK e di’ quanti quarti dura: 4 sono una battuta di 4/4.</li>
+<li>Tocca LOCK.</li>
+</ol>
+<p>Da quel momento, quando cambia il tempo della sequenza il loop cambia velocità, e con lei l’intonazione, come nei vecchi campionatori. Non si allunga niente. Appartiene al suono, quindi seguono tutti i pad e le fette che lo usano. Se dopo cambi START o END, riaprilo e premi LOCK. TURN OFF restituisce al suono la sua velocità.</p>
+</section>
+<section id="tools">
+<h2>STEMS, FIND SCALE, registrare</h2>
+<h3 id="tools-1">STEMS: dividere un loop</h3>
+<p>STEMS, in TRIM / CHOP, divide un suono in batteria, basso, voci e tutto il resto, direttamente sull’MPC. Lavora da START a END, da mezzo secondo a un minuto.</p>
+<figure><div class="screen"><img src="manual/stems.png" width="1280" height="800" alt="STEMS: le quattro parti di un loop. Qui le voci sono vuote, perché non cantava nessuno." loading="lazy"></div><figcaption>STEMS: le quattro parti di un loop. Qui le voci sono vuote, perché non cantava nessuno.</figcaption></figure>
+<ol>
+<li>Tocca STEMS. La pagina dice quanto ci vorrà: sull’MPC Live circa 50 secondi per un loop fino a 9 secondi, circa un minuto e mezzo per uno di 20.</li>
+<li>Tocca START. Puoi continuare a suonare e andare in altre pagine; la barra in alto mostra a che punto è.</li>
+<li>Ascolta con HEAR. Tocca il nome di una parte per tenerla (KEEP) o lasciarla fuori (LEAVE OUT).</li>
+<li>TO SAMPLES mette le parti che tieni fra i suoni del progetto. NEW PROGRAM le mette anche sui pad.</li>
+</ol>
+<p>MAKE ONE SAMPLE mescola in uno solo le parti che tieni: per esempio tutto tranne le voci. L’originale non cambia mai, e le quattro parti sommate lo restituiscono. Quanto sono pulite dipende molto dalla registrazione.</p>
+<p class="note">Sotto una patch ER-301 pesante, oltre circa il 90% di carico, STEMS aspetta che tu la alleggerisca.</p>
+<h3 id="tools-2">FIND SCALE: la scala di una registrazione</h3>
+<p>Ascolta una melodia da START a END e trova le sue note, in cent e come rapporti. Serve una nota alla volta: una voce, un oud, un flauto, un basso. Accordi e brani interi non vanno bene. Da 2 secondi a 5 minuti; più è lunga, più è sicuro.</p>
+<figure><div class="screen"><img src="manual/findscale.png" width="1280" height="800" alt="FIND SCALE: le note trovate, quante volte sono state suonate e quanto ne è sicuro." loading="lazy"></div><figcaption>FIND SCALE: le note trovate, quante volte sono state suonate e quanto ne è sicuro.</figcaption></figure>
+<ul>
+<li>Tocca una nota per sentirla. START HERE la fa diventare la prima, LEAVE OUT toglie una nota suonata per sbaglio.</li>
+<li>USE IT: gli strumenti suonano nell’intonazione della registrazione. AS BEFORE, in SCALE, lo annulla.</li>
+<li>Quando la scala è vicinissima a una già pronta, la pagina dice quale e USE prende quella.</li>
+<li>SAVE .SCL la scrive in <code>home/front/SCALA</code>.</li>
+</ul>
+<h3 id="tools-3">RECORD</h3>
+<p>Registra dagli ingressi, o da qualunque punto dentro l’app: uscite dell’ER-301, canali del mixer, ritorni, submix, master.</p>
+<figure><div class="screen"><img src="manual/record.png" width="1280" height="800" alt="RECORD. La riga in alto sceglie che cosa e come, SAVE TO dove va." loading="lazy"></div><figcaption>RECORD. La riga in alto sceglie che cosa e come, SAVE TO dove va.</figcaption></figure>
+<dl>
+<div><dt>START</dt><dd>RIGHT AWAY (subito), ABOVE THRESHOLD (sopra la soglia, e tiene anche il decimo di secondo prima) o NEXT BAR, esatto sulla battuta</dd></div>
+<div><dt>LENGTH</dt><dd>Libera, o un numero di battute: con NEXT BAR il loop è già a tempo</dd></div>
+<div><dt>SAVE TO</dt><dd>Fra i suoni del progetto, o anche su un pad</dd></div>
+<div><dt>MONITOR</dt><dd>Manda gli ingressi al master. All’inizio è spento. Quello che è dentro l’app lo senti già</dd></div>
+</dl>
+<p>La registrazione continua anche se cambi pagina: la scritta rossa in alto ti riporta qui.</p>
+<h3 id="tools-4">AUTOSAMPLE: uno strumento diventa un keygroup</h3>
+<p>Suona uno strumento una nota alla volta, lo registra e ne fa un keygroup già distribuito sui tasti. Un vecchio synth monofonico diventa polifonico; una patch ER-301 pesante diventa un keygroup leggero.</p>
+<figure><div class="screen"><img src="manual/autosample.png" width="1280" height="800" alt="AUTOSAMPLE: diciassette note, da C2 a C6, una ogni tre tasti." loading="lazy"></div><figcaption>AUTOSAMPLE: diciassette note, da C2 a C6, una ogni tre tasti.</figcaption></figure>
+<ol>
+<li>WHAT PLAYS: MIDI OUT per uno strumento esterno, INSIDE per un programma o una voce KEY dell’ER-301, BY HAND se suoni tu le note che chiede lo schermo.</li>
+<li>FROM, TO ed EVERY scelgono le note; HOLD è quanto resta giù ogni tasto; TAIL quanto aspettare dopo, al massimo; VELOCITIES quanti livelli.</li>
+<li>LOOP cerca un loop liscio nella parte in cui il tasto è premuto. Spegnilo per i suoni pizzicati e percussivi.</li>
+<li>Tocca NAME se vuoi scegliere il nome, TEST per regolare il livello, poi START, con il sequencer fermo.</li>
+</ol>
+<p>Alla fine rosso scuro vuol dire che non si è sentito niente, arancione che l’ingresso era troppo forte: tocca la nota e RECORD IT AGAIN rifà solo quella. PUT ON TRACK dà il keygroup alla tua traccia.</p>
+</section>
+<section id="keys">
+<h2>Keygroup e programmi su disco</h2>
+<h3 id="keys-1">KEYS: suoni su una tastiera</h3>
+<figure><div class="screen"><img src="manual/keys.png" width="1280" height="800" alt="KEYS: sei suoni di archi, distribuiti da soli sulla tastiera." loading="lazy"></div><figcaption>KEYS: sei suoni di archi, distribuiti da soli sulla tastiera.</figcaption></figure>
+<p>Su una traccia con TYPE KEYS apri SAMPLES e tocca PUT THIS FOLDER ON THE KEYS. La nota di ogni file viene dal nome (“Strings C#3”, con C4 = 60) o da quello che è scritto dentro il file, e AUTO KEYS divide la tastiera a metà strada fra uno e l’altro. Se le ottave sono sbagliate, usa ROOTS -12 o +12.</p>
+<ul>
+<li>Tocca una zona, o suona un tasto, per sceglierla. Ognuna ha LOW KEY, HIGH KEY e ROOT KEY. Con LEARN KEY scegli uno dei tre e suoni il tasto.</li>
+<li>EDIT: ALL ZONES all’inizio è acceso: ogni parametro va a tutte le zone. LEVEL, PAN, TUNE e FINE le spostano tutte della stessa quantità, così l’equilibrio resta.</li>
+<li>VOICES va da MONO a 32 note, o FREE. Il campionatore ha 72 voci in tutto.</li>
+<li>LAYERS, AMP, FILTER, PITCH, LFO e OUT sono gli stessi dei pad. KEYS &gt; CUTOFF fa seguire la tastiera al filtro.</li>
+</ul>
+<h3 id="keys-2">Portamento</h3>
+<p>È nella pagina PITCH e vale per tutto il programma. EVERY NOTE scivola sempre; LEGATO ONLY scivola se la nota prima è ancora premuta; SLIDE fa lo stesso senza un nuovo attacco, come un 808 (vuole VOICES su MONO). I salti possono durare tutti uguale o avere tutti la stessa velocità, e muoversi lisci o per semitoni.</p>
+<h3 id="keys-3">Salvare un programma</h3>
+<p>PROGRAM, SAVE / LOAD lo mette in <code>home/front/Programs</code>. Con COPY THE SAMPLES WITH IT acceso la cartella contiene anche i suoni e si può portare su un’altra macchina. LOAD AS NEW usa un programma vuoto, REPLACE cambia quello della traccia.</p>
+<h3 id="keys-4">Programmi di altre macchine</h3>
+<p>Da SAVE / LOAD, DISKS puoi aprire i programmi .xpm dell’MPC, .pgm di MPC1000, 2500, 500 e JJOS, e .akp di S5000 e S6000. Tieni i suoni nella stessa cartella del programma.</p>
+<p>Entrano suoni, livelli, note, intonazione, volumi, loop, inviluppi, filtro, LFO e gruppi di mute; non entrano gli effetti e il secondo filtro. Quello che manca è scritto in alto. I tempi degli inviluppi di .pgm e .akp sono una stima: aggiustali a orecchio. Il file originale non cambia mai. Entrano anche i punti di taglio che MPC OS e JJOS scrivono dentro i WAV, e li trovi in CHOP.</p>
+</section>
+<section id="bezier">
+<h2>BEZIER</h2>
+<p>Un sintetizzatore a quattro operatori in modulazione di fase: la famiglia dei synth FM classici, con una forma d’onda che puoi disegnare. Ci sono 16 programmi, e tutte le tracce BEZIER insieme si dividono 16 voci.</p>
+<figure><div class="screen"><img src="manual/bezpre.png" width="1280" height="800" alt="PRESETS: la strada più veloce per entrare. Tocca un suono, o gira la jog wheel per provarli uno dopo l’altro." loading="lazy"></div><figcaption>PRESETS: la strada più veloce per entrare. Tocca un suono, o gira la jog wheel per provarli uno dopo l’altro.</figcaption></figure>
+<h3 id="bezier-1">Operatori</h3>
+<figure><div class="screen"><img src="manual/bezier.png" width="1280" height="800" alt="OPERATORS: le quattro onde, e i valori di quella selezionata." loading="lazy"></div><figcaption>OPERATORS: le quattro onde, e i valori di quella selezionata.</figcaption></figure>
+<p>Un operatore è un oscillatore. Se OUT LEFT e OUT RIGHT sono alzati lo senti; se sono a zero può solo muovere gli altri.</p>
+<dl>
+<div><dt>RATIO</dt><dd>Moltiplica l’altezza della nota. A mezzi; con SHIFT a centesimi. Vicino a zero l’operatore diventa un LFO</dd></div>
+<div><dt>BP</dt><dd>Dove finisce la prima gobba dell’onda e comincia la seconda</dd></div>
+<div><dt>X1, X2</dt><dd>Inclinano le punte delle due gobbe</dd></div>
+<div><dt>W</dt><dd>Tira la curva: bassa è tonda e piena, 1.6 è quasi una sinusoide, alta sono linee rette</dd></div>
+<div><dt>FEEDBACK</dt><dd>L’operatore muove se stesso</dd></div>
+</dl>
+<h3 id="bezier-2">Matrice</h3>
+<figure><div class="screen"><img src="manual/bezmatrix.png" width="1280" height="800" alt="MATRIX: qui l’operatore 2 muove gli operatori 1 e 3." loading="lazy"></div><figcaption>MATRIX: qui l’operatore 2 muove gli operatori 1 e 3.</figcaption></figure>
+<p>Le righe sono gli operatori mossi, le colonne quelli che li muovono. Le griglie sono quattro, perché un operatore può muovere la fase (PHASE) di un altro, cioè il suono FM classico, oppure i suoi BP, X1 e X2, cioè la forma dell’onda. Trascina una cella di lato, o scegli una riga e usa Q1-Q4.</p>
+<h3 id="bezier-3">Inviluppi e uscita</h3>
+<p>Ogni operatore ha il suo inviluppo. Su uno che muove gli altri, VEL &gt; LEVEL rende il suono più brillante quando suoni più forte. OUTPUT ha il volume, POLY da MONO a 16, GLIDE, l’escursione della rotella del pitch e la strada verso il mixer. SAVE THIS SOUND, in PRESETS, tiene i tuoi in <code>home/front/Bezier</code> per qualunque progetto.</p>
+</section>
+<section id="fogg">
+<h2>FOGG</h2>
+<p>Un sintetizzatore granulare che suoni dai pad: ogni nota è una nuvola di pezzetti (grani) di un suono. Ci sono 16 programmi; tutte le tracce FOGG insieme si dividono 8 note e 128 grani.</p>
+<figure><div class="screen"><img src="manual/fogg.png" width="1280" height="800" alt="FOGG mentre suona: i quadratini bianchi sono i grani, la linea bianca il punto da cui vengono." loading="lazy"></div><figcaption>FOGG mentre suona: i quadratini bianchi sono i grani, la linea bianca il punto da cui vengono.</figcaption></figure>
+<ol>
+<li>Tocca SAMPLE, scegli un file o un suono del progetto e tocca PUT IN FOGG. Il tuo file viene solo letto.</li>
+<li>Tocca l’onda per spostare POSITION, il punto da cui vengono i grani.</li>
+<li>Gira SCAN: 100% viaggia alla velocità del suono, 0 lo congela, sotto 0 va all’indietro. L’altezza non cambia.</li>
+</ol>
+<dl>
+<div><dt>SIZE, DENSITY</dt><dd>Quanto sono lunghi i grani, e quanti sono. SYNC li mette a tempo</dd></div>
+<div><dt>SHAPE</dt><dd>Da morbido a percussivo</dd></div>
+<div><dt>KEYS PLAY</dt><dd>PITCH è una tastiera normale. Con POSITION ogni tasto parte dalla sua fetta, all’altezza originale</dd></div>
+<div><dt>NOTES START</dt><dd>Ognuna per conto suo, o TOGETHER, dove le note di un accordo seguono lo stesso punto in movimento</dd></div>
+<div><dt>ROOT</dt><dd>Il tasto a cui il suono esce com’è stato registrato</dd></div>
+</dl>
+<p>CHANCE rende i grani diversi fra loro in posizione, tempo, dimensione, livello, altezza, direzione e larghezza. ENVELOPES dà forma alla nota intera. MOTION ha un LFO per ogni nota, quello che si muove suonando più forte, e l’uscita. I preset funzionano su qualunque suono: il tuo resta al suo posto.</p>
+</section>
+<section id="audio">
+<h2>Tracce audio</h2>
+<p>Otto tracce che registrano e suonano dal disco, dentro la sequenza, accanto alle altre. Scegli TYPE AUDIO in MAIN, poi apri GRID.</p>
+<figure><div class="screen"><img src="manual/audio1.png" width="1280" height="800" alt="Una traccia audio, con un file importato alla battuta 1." loading="lazy"></div><figcaption>Una traccia audio, con un file importato alla battuta 1.</figcaption></figure>
+<h3 id="audio-1">Registrare</h3>
+<ol>
+<li>RECORD FROM sceglie che cosa: gli ingressi, l’ER-301, qualunque punto del mixer, il MASTER.</li>
+<li>HEAR THE INPUT è su OFF, perché con un microfono vicino alle casse fischierebbe. Accendilo se usi le cuffie.</li>
+<li>Premi REC, poi PLAY. Dopo il conteggio registra, e si ferma da sola alla fine della sequenza o del loop.</li>
+<li>Premi REC mentre suona per partire proprio lì. Quello che c’era sotto viene sostituito, e UNDO lo riporta.</li>
+</ol>
+<p>Se le registrazioni suonano in ritardo rispetto alla batteria alza REC OFFSET; se in anticipo, abbassalo.</p>
+<p class="note">Per registrare su tutta una canzone, prima trasformala in una sequenza sola: SONG, TO SEQUENCE.</p>
+<h3 id="audio-2">Importare</h3>
+<p>Tocca IMPORT, scegli un file e tocca PUT ON THE TRACK: arriva dove sta il cursore. Un WAV a 48 kHz viene suonato da dove si trova, quindi dopo non spostarlo, oppure accendi COPY SAMPLES. Ogni altro file viene convertito in uno nuovo. MAKE ROOM aggiunge battute vuote quando il file è più lungo della sequenza.</p>
+<h3 id="audio-3">Modificare</h3>
+<p>Tocca un pezzo per sceglierlo, trascinalo per spostarlo, trascina i bordi per accorciarlo o riaprirlo. Q1 è l’inizio, Q2 la lunghezza, Q3 e Q4 le dissolvenze. Tutto si appoggia sulla griglia di T.C.; con SHIFT premuto si muove libero. CUT divide dove sta il cursore. I file non cambiano mai.</p>
+<p>TO SAMPLES copia il pezzo fra i suoni del progetto, come lo senti. TEMPO LOCK gli fa seguire il tempo: AS IT IS NOW è la scelta giusta per quello che hai registrato con la sequenza. Senza, ogni pezzo parte nel punto giusto ma tiene la sua velocità.</p>
+<p>Le registrazioni occupano 17 MB al minuto in stereo, la metà in mono. Vengono scritte e lette mentre suoni, quindi usa un buon SSD o una buona SD. Quelle che non usi più non si cancellano da sole.</p>
+</section>
+<section id="mixer">
+<h2>Il mixer</h2>
+<p>64 canali, 4 mandate con i loro ritorni, 4 submix stereo e il master. Arriva a tutte le uscite dell’MPC: 6 sui modelli Live, 8 sull’X, 2 sulla One.</p>
+<figure><div class="screen"><img src="manual/mixer.png" width="1280" height="800" alt="MIX mentre suona." loading="lazy"><b style="left:4.84%;top:6.75%">1</b><b style="left:89.84%;top:9.62%">2</b><b style="left:65.47%;top:20.75%">3</b><b style="left:65.47%;top:25.88%">4</b><b style="left:65.47%;top:32.75%">5</b><b style="left:65.47%;top:50.00%">6</b><b style="left:50.00%;top:92.75%">7</b></div><figcaption>MIX mentre suona.</figcaption></figure>
+<ol class="keys">
+<li>I gruppi di otto canali. Una linea sotto un numero vuol dire che lì c’è qualcosa che suona.</li>
+<li>LOAD: quanta parte del tempo disponibile sta usando il suono.</li>
+<li>Che cosa entra nel canale. All’inizio i canali 1-4 sono le uscite dell’ER-301, il 5 gli ingressi dell’MPC, in mute. Ogni programma che usi prende un canale suo, dal 6 in poi.</li>
+<li>Dove va: master, un submix, o una coppia di uscite.</li>
+<li>Il pan, e le quattro mandate.</li>
+<li>Il livello, con gli indicatori. Due tocchi riportano il valore iniziale.</li>
+<li>Che cosa muovono adesso i fader, i Q-Link e la jog wheel: livello, pan, una delle mandate. EFFECTS e ANALYZE aprono le loro pagine sul canale selezionato.</li>
+</ol>
+<p>I Q-Link muovono i quattro canali con la linea arancione.</p>
+<h3 id="mixer-1">Mandate, ritorni e submix</h3>
+<p>Quello che un canale manda ad A arriva a RETURN A: metti lì un riverbero, e alza SEND A sui canali che ne hanno bisogno. Nelle pagine SEND ogni canale può partire dopo il fader (POST) o prima (PRE). Un submix raccoglie alcuni canali: scegli SUB 1-4 come loro OUTPUT, e hai un fader solo e una sola serie di effetti per tutta la batteria.</p>
+<figure><div class="screen"><img src="manual/returns.png" width="1280" height="800" alt="RET / SUB: i quattro ritorni, i quattro submix e il master." loading="lazy"></div><figcaption>RET / SUB: i quattro ritorni, i quattro submix e il master.</figcaption></figure>
+<h3 id="mixer-2">L’ER-301 nel mixer</h3>
+<p>Le mandate e i submix sono anche sorgenti dell’ER-301, con i nomi sndA.L, sndA.R, sub1.L e così via. Per usare un suo riverbero fai una catena con sndA in ingresso, e abbassa RETURN A. Il suono torna dal canale di quell’uscita.</p>
+<p class="note">Non aprire la mandata A sul canale da cui torna l’effetto: il suono girerebbe all’infinito, sempre più forte.</p>
+<p>I due ingressi dell’MPC sono sempre IN1 e IN2 dell’ER-301, anche quando il canale 5 è in mute.</p>
+</section>
+<section id="fx">
+<h2>Effetti e analisi</h2>
+<p>Scegli un canale e tocca EFFECTS. Ci sono quattro posti su ogni canale, ritorno, submix e sul master; il suono li attraversa da sinistra a destra, poi va al fader.</p>
+<figure><div class="screen"><img src="manual/fxpick.png" width="1280" height="800" alt="Tocca un posto vuoto e scegli." loading="lazy"></div><figcaption>Tocca un posto vuoto e scegli.</figcaption></figure>
+<p>CHANGE cambia l’effetto, MOVE LEFT e MOVE RIGHT cambiano l’ordine, COPY ALL e PASTE ALL portano i quattro posti su un altro canale. I Q-Link controllano la riga in uso, e puoi anche trascinare sul grafico. SAVE tiene il tuo preset in <code>home/front/Effects</code>.</p>
+<figure><div class="screen"><img src="manual/eq.png" width="1280" height="800" alt="L’EQ: la forma piena è il suono dopo, la linea sottile il suono prima." loading="lazy"></div><figcaption>L’EQ: la forma piena è il suono dopo, la linea sottile il suono prima.</figcaption></figure>
+<dl>
+<div><dt>EQ</dt><dd>Cinque bande. LOW e HIGH sono shelf o tagli, le tre in mezzo sono campane. Trascinale sul grafico</dd></div>
+<div><dt>BUS COMP</dt><dd>Un compressore da bus. SIDECHAIN FROM può ascoltare qualunque altro punto del mixer, anche in mute</dd></div>
+<div><dt>CLIPPER</dt><dd>Taglia i picchi: SOFT, HARD o TANH. Con OVERSAMPLING è più pulito, ma un picco può passare di circa 1 dB</dd></div>
+<div><dt>LIMITER</dt><dd>Solo sul MASTER, meglio se per ultimo. Guarda in avanti e non supera mai il CEILING</dd></div>
+<div><dt>DISTORTION</dt><dd>Overdrive, distorsione o fuzz. LOW CUT tiene fuori i bassi, MIX lascia un po’ di suono pulito</dd></div>
+<div><dt>DEGRADER</dt><dd>Meno bit e una frequenza di campionamento più bassa</dd></div>
+<div><dt>CHORUS, PHASER</dt><dd>Chorus, vibrato o flanger; phaser da 4 a 12 stadi. SYNC li mette a tempo</dd></div>
+<div><dt>TAPE ECHO</dt><dd>Un eco con fino a tre testine. Cambiare il tempo tira il nastro. DUCKING lo abbassa mentre suoni</dd></div>
+<div><dt>REVERB</dt><dd>Stanza, piastra o sala. SHIMMER rimanda dentro la coda trasposta, FREEZE la tiene per sempre</dd></div>
+<div><dt>GRAINS</dt><dd>Registra gli ultimi secondi e li risuona a pezzetti. WANDER sposta la posizione da solo</dd></div>
+<div><dt>SCOPE</dt><dd>Mostra l’onda in quel punto. Non tocca il suono</dd></div>
+</dl>
+<figure><div class="screen"><img src="manual/reverb.png" width="1280" height="800" alt="Un riverbero su RETURN A. Sui ritorni MIX parte da 100%, perché il suono pulito arriva già dal canale." loading="lazy"></div><figcaption>Un riverbero su RETURN A. Sui ritorni MIX parte da 100%, perché il suono pulito arriva già dal canale.</figcaption></figure>
+<p class="note">Un riverbero su un ritorno, per tutti, costa molto meno di uno su ogni canale.</p>
+<h3 id="fx-1">ANALYSIS: quanto è forte</h3>
+<figure><div class="screen"><img src="manual/analysis.png" width="1280" height="800" alt="ANALYSIS del master: qui la musica è 6 dB più forte dell’obiettivo, e la pagina lo dice in rosso." loading="lazy"></div><figcaption>ANALYSIS del master: qui la musica è 6 dB più forte dell’obiettivo, e la pagina lo dice in rosso.</figcaption></figure>
+<dl>
+<div><dt>INTEGRATED</dt><dd>Il volume percepito di tutto il pezzo, in LUFS. Suona la canzone dall’inizio alla fine e leggilo</dd></div>
+<div><dt>TARGET</dt><dd>L’obiettivo. Colora le barre: rosso è sopra</dd></div>
+<div><dt>TRUE PEAK</dt><dd>Tienilo sotto -1</dd></div>
+<div><dt>RANGE</dt><dd>La distanza fra piano e forte</dd></div>
+<div><dt>SPECTRUM</dt><dd>Con TILT acceso un mix equilibrato appare piatto</dd></div>
+<div><dt>PHASE CORRELATION</dt><dd>Verso +1 funziona in mono, sotto 0 qualcosa si cancella</dd></div>
+</dl>
+</section>
+<section id="auto">
+<h2>Automazione</h2>
+<p>L’automazione ripete i movimenti delle manopole mentre il sequencer suona. Copre i valori, non li cambia mai: quando fermi, o scegli OFF, il programma e il mixer sono come li avevi lasciati.</p>
+<figure><div class="screen"><img src="manual/auto.png" width="1280" height="800" alt="AUTO: una delle quattro corsie, disegnata con il dito." loading="lazy"></div><figcaption>AUTO: una delle quattro corsie, disegnata con il dito.</figcaption></figure>
+<h3 id="auto-1">Scrivere</h3>
+<ol>
+<li>Tocca la casella AUTOMATION in alto: passa da READ a WRITE.</li>
+<li>Premi PLAY e gira una manopola nelle pagine AUTO, PROGRAM o MIX, o muovi un fader con il dito.</li>
+<li>Si sostituisce solo il tratto in cui giri. Il Q-Link sente il dito: finché lo tieni, anche fermo, continua a scrivere.</li>
+<li>Tocca di nuovo la casella per tornare a READ. UNDO toglie un gesto alla volta.</li>
+</ol>
+<p>Per cancellare tieni ERASE e gira o tocca il Q-Link: mentre suona toglie dove passi, da fermo tutta la corsia.</p>
+<h3 id="auto-2">La pagina AUTO</h3>
+<p>Ci sono quattro corsie, una per ogni Q-Link. In MOVES scegli che cosa controlla la corsia: questo programma, il mixer, l’ER-301 o gli effetti; poi il pad o il canale, e il parametro. A destra vedi che cosa è già automatizzato nella traccia.</p>
+<p>Con il dito, DRAW è a mano libera, LINE una linea retta, STEPS un valore per ogni passo della griglia. SHIFT e un tocco sulla casella AUTOMATION ti portano qui da MIX ed EFFECTS, sul parametro che avevi scelto.</p>
+<p>Senza WRITE i Q-Link muovono il suono sopra a tutto fino a STOP: te lo dice un quadratino arancione. Dal vivo è utile.</p>
+<h3 id="auto-3">Dove viene tenuta</h3>
+<p>L’automazione di un programma appartiene alla sua traccia. Quella di un canale del mixer sta nella traccia dello strumento che ci suona. Ritorni, submix, master e canali vuoti hanno un posto tutto loro, fuori dalle 64 tracce: ti ci porta IN OTHER TRACKS. Mettere in mute una traccia toglie le note, non l’automazione.</p>
+<p>L’ER-301 riceve sedici sorgenti, da auto1 a auto16, da 0 a 1. I suoi q1-q4 restano manopole dal vivo e non vengono registrati.</p>
+</section>
+<section id="midi">
+<h2>MIDI, clock e Ableton Link</h2>
+<figure><div class="screen"><img src="manual/midi.png" width="1280" height="800" alt="MIDI: sulla macchina vera qui vedi anche gli strumenti USB che colleghi." loading="lazy"></div><figcaption>MIDI: sulla macchina vera qui vedi anche gli strumenti USB che colleghi.</figcaption></figure>
+<h3 id="midi-1">Suonare strumenti esterni</h3>
+<p>In MAIN scegli TYPE MIDI (i pad sono una tastiera) o MIDI DR (una nota per ogni pad), poi gira PROGRAM: scorre tutte le porte, con 16 canali ciascuna. Nella pagina PROGRAM trovi trasposizione, banco e cambio di programma, nome e le note dei pad. Puoi collegare e scollegare strumenti USB mentre l’app è aperta.</p>
+<h3 id="midi-2">Tastiere e controller</h3>
+<p>Suonano e registrano nella traccia selezionata. NOTES IN accende o spegne ogni porta e sceglie il canale. Su una traccia MIDI rotelle, manopole e pedali passano allo strumento, e in WRITE vengono registrati.</p>
+<h3 id="midi-3">Clock</h3>
+<dl>
+<div><dt>SEND CLOCK</dt><dd>Manda clock, start, stop e posizione, porta per porta. STRAIGHT è regolare; SWING sposta gli impulsi con lo swing della sequenza, così una drum machine esterna ha lo stesso swing. Lascia il suo al 50%</dd></div>
+<div><dt>TEMPO COMES FROM</dt><dd>THIS MACHINE (questa macchina), una porta, o Ableton Link. Con una porta l’MPC segue tempo, start e stop</dd></div>
+<div><dt>MIDI OUT DELAY, CLOCK IN OFFSET</dt><dd>In millisecondi, se qualcosa suona prima o dopo</dd></div>
+<div><dt>PANIC</dt><dd>Spegne tutte le note. Lo fa anche STOP premuto due volte</dd></div>
+</dl>
+<h3 id="midi-4">Ableton Link</h3>
+<ol>
+<li>Metti l’MPC e il computer, o il telefono, sullo stesso Wi-Fi.</li>
+<li>Scegli TEMPO COMES FROM: ABLETON LINK, e accendi Link anche in Ableton. OTHER DEVICES dice quanti ne ha trovati.</li>
+<li>Premi PLAY: aspetta il prossimo punto comune e resta in fase. IN STEP EVERY: 4 vuol dire una battuta.</li>
+</ol>
+<p>Chi cambia il tempo lo cambia per tutti. START AND STOP su SHARED fa partire tutti insieme; in Ableton accendi “Start Stop Sync”. Per ora Link e il clock MIDI in ingresso non si possono usare insieme.</p>
+<p>C’è anche il MIDI via Wi-Fi, con la porta WIFI REMOTE e l’Akai Network Driver sul computer. Il Wi-Fi balla di qualche millisecondo: per il tempo usa Link.</p>
+<h3 id="midi-5">MIDI LEARN: le manopole del tuo controller</h3>
+<figure><div class="screen"><img src="manual/mapping0.png" width="1280" height="800" alt="MAPPING: LEARN, le sorgenti per l’ER-301, e la lista delle manopole." loading="lazy"></div><figcaption>MAPPING: LEARN, le sorgenti per l’ER-301, e la lista delle manopole.</figcaption></figure>
+<ol>
+<li>Nella pagina MIDI apri MAPPING e tocca LEARN. Resta acceso in ogni pagina, in arancione in alto.</li>
+<li>Vai in qualunque pagina e tocca un valore: viene solo scelto, non cambia.</li>
+<li>Muovi la manopola. Continua con la prossima, e tocca il LEARN arancione quando hai finito.</li>
+</ol>
+<p>Nella lista FROM e TO sono i due estremi della manopola. Con CATCH la manopola prende il comando solo quando passa dal valore di adesso, così niente salta; con JUMP il valore va subito dove sta la manopola. Le manopole senza fine che mandano + e - non sono supportate.</p>
+</section>
+<section id="cv">
+<h2>CV, per synth analogici e modulari</h2>
+<p>Solo sugli MPC con uscite CV: Live II, X e One. Le uscite da 5 a 8, e quelle di X e One, non sono ancora state provate.</p>
+<figure><div class="screen"><img src="manual/cv.png" width="1280" height="800" alt="Un programma CV. In basso, le tensioni di questo momento." loading="lazy"></div><figcaption>Un programma CV. In basso, le tensioni di questo momento.</figcaption></figure>
+<ol>
+<li>In MAIN scegli TYPE CV. I programmi sono otto, da CV A a CV H, e ognuno suona una nota alla volta.</li>
+<li>Scegli le uscite per PITCH, GATE, VELOCITY e MOD. CV A parte con il pitch sulla 1 e il gate sulla 2.</li>
+<li>Accorda il synth: prima OFFSET, su una nota bassa, poi OCTAVES su una alta. Restano nel tuo MPC, non nel progetto.</li>
+</ol>
+<dl>
+<div><dt>0 V IS THE NOTE</dt><dd>La nota più bassa. Da lì hai cinque ottave, un volt per ottava</dd></div>
+<div><dt>GATE</dt><dd>EVERY NOTE lascia un vuoto di 3 ms prima di ogni nota, LEGATO tiene il gate su nelle note sovrapposte, TRIGGER dura sempre 10 ms</dd></div>
+<div><dt>GLIDE, TUNE, MOD</dt><dd>Si possono automatizzare. MOD è una tensione libera, per esempio per un filtro</dd></div>
+<div><dt>CLOCK, RESET</dt><dd>Un clock per il modulare, regolare o con lo swing, e un impulso quando premi PLAY</dd></div>
+</dl>
+<p class="note">Sulla Live II ogni presa porta due uscite: 1/5, 2/6, 3/7 e 4/8. Un cavo mono dà la prima, un cavo da stereo a due mono le dà entrambe.</p>
+<p>TEST THE OUTPUTS apre una pagina per provarle una a una. Quando esci da lì, o dall’app, tutte le uscite vanno a 0 V.</p>
+</section>
+<section id="er301">
+<h2>L’ER-301</h2>
+<p>È il vero firmware del modulo, con le sue unità, sullo schermo dell’MPC. I suoi manuali e i suoi video valgono anche qui; questo capitolo dice che cosa cambia.</p>
+<figure><div class="screen"><img src="manual/er_patch.png" width="1280" height="800" alt="L’ER-301 con la sua prima unità, un oscillatore, sull’uscita 1." loading="lazy"><b style="left:40.62%;top:8.75%">1</b><b style="left:40.62%;top:49.38%">2</b><b style="left:98.59%;top:10.00%">3</b><b style="left:92.19%;top:53.12%">4</b><b style="left:13.44%;top:65.25%">5</b><b style="left:9.77%;top:91.88%">6</b><b style="left:36.09%;top:96.00%">7</b></div><figcaption>L’ER-301 con la sua prima unità, un oscillatore, sull’uscita 1.</figcaption></figure>
+<ol class="keys">
+<li>Il display grande, con sotto i sei pulsanti da M1 a M6.</li>
+<li>Il display piccolo, con S1, S2 e S3.</li>
+<li>Le quattro uscite. Tocca insieme 1 e 2, o 3 e 4, per unirle in stereo.</li>
+<li>ENTER, UP e SHIFT, come sul modulo. La jog wheel è il suo encoder.</li>
+<li>I due interruttori: STORAGE e MODE.</li>
+<li>I Q-Link, che le tue patch possono usare. Toccane uno per scegliere la sua curva.</li>
+<li>Quale traccia stanno suonando i pad.</li>
+</ol>
+<h3 id="er301-1">Il primo suono</h3>
+<ol>
+<li>Gira la jog wheel finché il cursore è su “Insert a unit here”, e tocca ENTER.</li>
+<li>Scegli un’unità nella lista e prendila con M1 o M4, il pulsante sotto la sua colonna.</li>
+<li>Tocca il pulsante sotto un parametro per selezionarlo, e gira la jog wheel.</li>
+</ol>
+<figure><div class="screen"><img src="manual/er_list.png" width="1280" height="800" alt="La lista delle unità. M1 prende quella a sinistra, M4 quella a destra." loading="lazy"></div><figcaption>La lista delle unità. M1 prende quella a sinistra, M4 quella a destra.</figcaption></figure>
+<h3 id="er301-2">I pad e il sequencer nelle tue patch</h3>
+<p>Dove l’ER-301 chiede una sorgente, trovi per prime queste:</p>
+<dl>
+<div><dt>da pad1 a pad16, da vel1 a vel16</dt><dd>I gate e le velocity dei pad</dd></div>
+<div><dt>da key1 a key8</dt><dd>Le otto voci: oct (un volt per ottava), gate e vel</dd></div>
+<div><dt>da q1 a q4</dt><dd>I quattro Q-Link, da 0 a 1</dd></div>
+<div><dt>da auto1 a auto16</dt><dd>L’automazione del sequencer</dd></div>
+<div><dt>da clk.4 a clk.32, clk.8T, clk.16T, clk.24</dt><dd>I clock. Quelli con “sw” nel nome seguono lo swing della sequenza</dd></div>
+<div><dt>clk.bar, clk.seq, clk.start, clk.run</dt><dd>Ogni battuta, ogni passaggio, il momento del PLAY, e alto mentre suona</dd></div>
+<div><dt>da sndA a sndD, da sub1 a sub4</dt><dd>Le mandate e i submix del mixer</dd></div>
+</dl>
+<p>Per esempio: metti un oscillatore e un ADSR, dai all’ADSR il gate di key1, fagli aprire il livello, e collega key1.oct a V/oct. Ora una traccia con il programma KEY 1 suona la tua patch.</p>
+<p>Le quattro curve dei Q-Link sono LIN, EXP (fine in basso), LOG (fine in alto) e +/- (da -1 a +1).</p>
+<h3 id="er301-3">Valori precisi</h3>
+<p>SHIFT con la jog wheel va a passi fini. FINE / COARSE cambia il passo. S3 su un parametro selezionato apre il tastierino, per scrivere il numero.</p>
+<h3 id="er301-4">Pacchetti, catene e registrazioni</h3>
+<ul>
+<li>Per aggiungere unità copia i file .pkg per l’ER-301 in <code>home/front/ER-301/packages</code>. Poi scegli admin, Package Manager, il pacchetto, install. Quelli per l’emulatore PC o Mac non funzionano.</li>
+<li>Per aggiornare un pacchetto disinstalla prima la versione vecchia. Non usare “uninstall all”: toglie anche le unità di base.</li>
+<li>Le registrazioni vanno in <code>home/front/ER-301/recorded</code>. Se leggi “NOT saved!” non si è perso niente: scegli un altro nome o un’altra cartella.</li>
+<li>Quando scegli un file, S1 (Drives) mostra tutti i dischi.</li>
+</ul>
+<p class="note">L’ER-301 non si salva da solo. Premi SAVE in PROJECT dopo aver cambiato una patch.</p>
+</section>
+<section id="project">
+<h2>Progetti e dischi</h2>
+<figure><div class="screen"><img src="manual/project.png" width="1280" height="800" alt="PROJECT: a sinistra i progetti della cartella, a destra quello aperto." loading="lazy"></div><figcaption>PROJECT: a sinistra i progetti della cartella, a destra quello aperto.</figcaption></figure>
+<p>Un progetto è una cartella in <code>home/front/Projects</code>. Contiene le sequenze, i programmi, il mixer, l’ER-301 con tutte le sue catene, i Q-Link, e le registrazioni che erano solo in memoria.</p>
+<h3 id="project-1">Che cosa si salva, e quando</h3>
+<p>Il sequencer, i programmi e il mixer si salvano da soli, quando fermi e quando esci. L’ER-301 si salva solo quando premi SAVE. Il salvataggio automatico aspetta STOP, così non disturba mai il suono.</p>
+<h3 id="project-2">Portarlo su un’altra macchina</h3>
+<p>Senza COPY SAMPLES i suoni restano dove sono, e il progetto ricorda solo il posto. Accendi COPY SAMPLES INTO THE PROJECT, salva, e la cartella ha tutto: puoi copiarla su un altro disco.</p>
+<h3 id="project-3">LOAD e NEW</h3>
+<p>Tutti e due chiedono conferma, e lasciano una copia delle sequenze di prima in <code>Projects/before-last-load.txt</code>. Per cancellare un progetto togli la sua cartella da un computer.</p>
+<h3 id="project-4">Dischi</h3>
+<p>I tuoi dischi si possono leggere e scrivere. Quelli interni Akai (acvs-content, az01-internal e az01-internal-sd) per tutta l’app sono di sola lettura: puoi caricarne i suoni, mai salvare o cancellare. Se hai installato Simurgh301 su un disco interno, la sua cartella si può comunque scrivere.</p>
+</section>
+<section id="trouble">
+<h2>Se qualcosa va storto</h2>
+<dl>
+<div><dt>L’app si blocca</dt><dd>Dopo circa 20 secondi torna l’app MPC. Se no, tieni SHIFT e poi STOP per due secondi. Ultima risorsa: spegni e riaccendi la macchina</dd></div>
+<div><dt>Si chiude aprendo un progetto</dt><dd>Al prossimo avvio quel progetto viene messo da parte in PROJECT come “After a crash”, e cominci con uno vuoto</dd></div>
+<div><dt>LOAD diventa rosso, il suono si spezza</dt><dd>Alleggerisci la patch ER-301, trasformala in un keygroup con AUTOSAMPLE, o usa un effetto solo su un ritorno invece di tanti sui canali</dd></div>
+<div><dt>Un programma non suona</dt><dd>Guarda il suo canale in MIX, i mute e i solo, e OUT in PROGRAM</dd></div>
+<div><dt>Uno strumento MIDI tace</dt><dd>Nella pagina MIDI controlla che la porta ci sia, e che il PROGRAM della traccia abbia porta e canale giusti</dd></div>
+<div><dt>I pad non suonano quello che ti aspetti</dt><dd>Suonano la traccia selezionata. Guarda il suo nome in MAIN, o l’ultima riga della pagina ER-301</dd></div>
+<div><dt>THE DRIVE IS TOO SLOW</dt><dd>Le tracce audio vogliono un buon SSD o una buona SD</dd></div>
+<div><dt>L’immagine è capovolta</dt><dd>Scrivi 90 o 270 in un file di nome <code>rotation.txt</code> accanto a <code>simurgh301.sh</code>. Se è rovesciato solo il tocco, fallo in <code>touch.txt</code></dd></div>
+</dl>
+<h3 id="trouble-1">Raccontacelo</h3>
+<p>Scrivi sulla pagina GitHub di Simurgh301. Aggiungi il file <code>simurgh301.log</code>, e <code>simurgh301-crash.log</code> se c’è: li trovi accanto all’app. Dentro ci sono i nomi dei tuoi progetti, dei suoni e degli strumenti MIDI, quindi leggili prima se preferisci tenerli privati.</p>
+<h3 id="trouble-2">Limiti di questa versione</h3>
+<ul>
+<li>Non si possono caricare file MP3.</li>
+<li>Le voci KEY dell’ER-301 suonano una nota alla volta, e una singola patch molto pesante deve stare in un solo core del processore.</li>
+<li>Le tracce audio seguono il tempo solo dove TEMPO LOCK è acceso.</li>
+<li>Sulla MPC One il suono viene convertito da 48 a 44,1 kHz, l’unica frequenza che accetta la sua scheda audio.</li>
+</ul>
+</section>
+<section id="about">
+<h2>Privacy, licenza e ringraziamenti</h2>
+<h3 id="about-1">Privacy</h3>
+<p>Simurgh301 non manda niente su internet: nessuna statistica, nessun controllo di aggiornamenti. Non cerca password, account o impostazioni del Wi-Fi. Solo Ableton Link, quando è acceso, parla con i dispositivi della tua rete locale, di tempo, start e stop. Il log resta sul tuo disco finché non lo mandi tu.</p>
+<p>I Launchers girano con tutti i permessi sulla macchina, e così i pacchetti che installi nell’ER-301: usa solo quelli di cui ti fidi. Il codice sorgente è lì, e chiunque può controllarlo.</p>
+<h3 id="about-2">Licenza</h3>
+<p>Simurgh301 è software libero, GNU GPL versione 2 o successiva, senza alcuna garanzia. È costruita sull’ER-301 di Brian Clarkson (Orthogonal Devices), nel fork di Stolmine, e contiene Ableton Link. L’elenco completo è in <code>LICENSE.md</code>, il codice sorgente nella cartella source. I disegni hanno una licenza loro, nella cartella art. Non è un prodotto di Akai, Ableton, Orthogonal Devices o Anthropic.</p>
+<h3 id="about-3">Chi l’ha fatta</h3>
+<p>L’idea, il progetto, le scelte e le prove sulla macchina vera sono di Giona Vinti (Fravarti Tools). Il codice è di Srosh, il nome che ha dato a Claude, il modello di intelligenza artificiale di Anthropic. Le persone da ringraziare, e i beta tester, sono nella pagina ABOUT e nel README.</p>
+<h3 id="about-4">Sostegno</h3>
+<p>Simurgh301 è gratis, e lo sarà sempre. Se ti piace puoi sostenerla con una donazione: <a href="https://paypal.me/fravartitools">paypal.me/fravartitools</a>. Non è mai obbligatoria, e senza non c’è niente di bloccato.</p>
+</section>
+</main>
+</div>
+<script>
+const other=document.querySelector('[data-other]'),base=other.getAttribute('href'),links=new Map([...document.querySelectorAll('nav a')].map(a=>[a.hash.slice(1),a]));
+const io=new IntersectionObserver(es=>{for(const e of es)if(e.isIntersecting){links.forEach(a=>a.classList.remove('now'));links.get(e.target.id).classList.add('now');other.href=base+'#'+e.target.id}},{rootMargin:'-20% 0px -75% 0px'});
+document.querySelectorAll('main section').forEach(s=>io.observe(s));
+</script>
+</body>
+</html>

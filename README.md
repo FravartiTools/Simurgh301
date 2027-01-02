@@ -66,7 +66,7 @@ To exit, hold the red **X** at the top right for one second.
 
 **Your own start picture:** put a `splash.png`, up to 1280 x 800, in the `home` folder. Your version of the Simurgh is welcome there!
 
-The full manual is [README.txt](README.txt), also included in the download.
+**The manual**, with pictures: [English](https://fravartitools.github.io/Simurgh301/manual.html), [Italiano](https://fravartitools.github.io/Simurgh301/manuale.html), or as a [PDF](https://fravartitools.github.io/Simurgh301/Simurgh301-manual.pdf) in both languages. The text version, [README.txt](README.txt), is also in the download.
 
 ## Support the project
 
